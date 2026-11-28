@@ -51,11 +51,20 @@ approximate_coverage_ignoring_indels  total_vartig_bases_covered
 average_straincount_min15hapq  average_straincount_min30hapq
 average_straincount_min45hapq  avg_err` (so the column is `average_straincount`);
 test contig NZ_CP081897.1 gave 2.630 / multiplicity 0.034 / 102.9x. Smoke test 4b
-FAILED at the bcftools step, not in floria: lofreq writes no `##contig` lines and
-`bcftools view -Ou` refuses to emit BCF for an undefined contig. Fix (applied in
-the pilot and in the recipe below): run `bcftools reheader --fai` FIRST, then
-`bcftools view -v snps`. Whether floria accepts a lofreq VCF (no GT column) is
-therefore confirmed by the pilot's first sample, not by the smoke test.
+FAILED in that first run at the bcftools step, not in floria: lofreq writes no
+`##contig` lines and `bcftools view -Ou` refuses to emit BCF for an undefined
+contig. Fix (applied in the install script, the pilot and the recipe below): run
+`bcftools reheader --fai` FIRST, then `bcftools view -v snps`.
+
+Rerun as job **60112793** (2026-11-28, 24 s, env already present): **COMPLETED**.
+4b end-to-end: `lofreq call-parallel` → 1461 SNVs (no indels, no GT column) →
+reheader added 1 `##contig` line → `bcftools view -v snps` kept 1461 → floria read
+all 1461 SNPs, phased in 2.6 s, wrote `contig_ploidy_info.tsv`
+(straincount 2.892, multiplicity 0.048, cov 105.0, min15hapq 2.621, avg_err 0.0015)
+plus `NZ_CP081897.1/{.haplosets,.vartigs,vartig_info.txt,reads_without_snps.tsv}`.
+So a lofreq VCF is accepted by floria as-is after the header fix. Outputs kept in
+`13_floria/smoke_test/{out_bundled_vcf,out_lofreq_vcf}`. Harmless bcftools warnings
+(`AF should be Number=A`, `SB should be Number=4`) come from lofreq's header.
 
 ## What Floria needs and produces
 
