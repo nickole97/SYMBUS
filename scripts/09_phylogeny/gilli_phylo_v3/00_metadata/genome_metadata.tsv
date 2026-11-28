@@ -1,0 +1,58 @@
+genome_id	type	gill_species	host_bee	host_group	country	source	accession	notes
+202006130802__50	MAG	Gilliamella apicola_C	Bombus pensylvanicus	Bombus_US	US	This study	—	
+202006140655__202006140655_metabat.2	MAG	Gilliamella apicola_C	Bombus pensylvanicus	Bombus_US	US	This study	—	
+202008280737__202008280737_metabat.5	MAG	Gilliamella apicola_C	Bombus sonorus	Bombus_US	US	This study	—	
+202008061632__65	MAG	Gilliamella apicola_C	Bombus fervidus	Bombus_US	US	This study	—	
+NV008__NV008_metabat.1_sub	MAG	Gilliamella apicola_C	Bombus atratus	Bombus_Colombia	Colombia	This study	—	
+NV036__41	MAG	Gilliamella apicola_C	Bombus atratus	Bombus_Colombia	Colombia	This study	—	
+202008241711__58	MAG	Gilliamella apicola_C	Bombus sonorus	Bombus_US	US	This study	—	
+202008061638__202008061638_metabat.1_sub	MAG	Gilliamella apicola_C	Bombus fervidus	Bombus_US	US	This study	—	
+202008210927__202008210927_metabat.1	MAG	Gilliamella apicola_C	Bombus sonorus	Bombus_US	US	This study	—	
+202008280744__202008280744_metabat.5	MAG	Gilliamella apicola_C	Bombus sonorus	Bombus_US	US	This study	—	
+202006141241__56	MAG	Gilliamella apicola_H	Bombus nevadensis	Bombus_US	US	This study	—	
+202006141411__19	MAG	Gilliamella	Bombus nevadensis	Bombus_US	US	This study	—	
+202008210912__202008210912_metabat.4_sub	MAG	Gilliamella	Bombus sonorus	Bombus_US	US	This study	—	
+202009160713__41	MAG	Gilliamella	Bombus pensylvanicus	Bombus_US	US	This study	—	
+NV002__NV002_metabat.4	MAG	Gilliamella	Bombus rubicundus	Bombus_Colombia	Colombia	This study	—	
+202006170638__0	MAG	Gilliamella apicola_A	Bombus morrisoni	Bombus_US	US	This study	—	
+202006170641__202006170641_metabat.1	MAG	Gilliamella apicola_A	Bombus morrisoni	Bombus_US	US	This study	—	
+202006260754__12	MAG	Gilliamella apicola_A	Bombus morrisoni	Bombus_US	US	This study	—	
+202006181715__202006181715_metabat.1	MAG	Gilliamella apicola_M	Bombus morrisoni	Bombus_US	US	This study	—	
+NV009__NV009_metabat.2	MAG	Gilliamella apicola_M	Bombus hortulanus	Bombus_Colombia	Colombia	This study	—	
+NV016__NV016_metabat.3	MAG	Gilliamella apicola_M	Bombus hortulanus	Bombus_Colombia	Colombia	This study	—	
+NV018__NV018_metabat.1	MAG	Gilliamella apicola_M	Bombus funebris	Bombus_Colombia	Colombia	This study	—	
+202008071537__202008071537_metabat.1	MAG	Gilliamella bombi	Bombus huntii	Bombus_US	US	This study	—	
+202205261050G__202205261050G_metabat.1	MAG	Gilliamella bombi	Bombus vosnesenskii	Bombus_US	US	This study	—	
+202207201102G__202207201102G_metabat.4	MAG	Gilliamella bombi	Bombus vosnesenskii	Bombus_US	US	This study	—	
+NV006__NV006_metabat.1	MAG	Gilliamella	Bombus funebris	Bombus_Colombia	Colombia	This study	—	
+202006240912__14	MAG	Gilliamella apicola_C	Bombus fervidus	Bombus_US	US	This study	—	
+202008071556__202008071556_metabat.1	MAG	Gilliamella apicola_C	Bombus fervidus	Bombus_US	US	This study	—	
+202009160718__202009160718_metabat.5_sub	MAG	Gilliamella apicola_C	Bombus pensylvanicus	Bombus_US	US	This study	—	
+202008210916__69	MAG	Gilliamella apicola_C	Bombus sonorus	Bombus_US	US	This study	—	
+202006191451__39	MAG	Gilliamella apicola_C	Bombus fervidus	Bombus_US	US	This study	—	
+202006191520__202006191520_metabat.1	MAG	Gilliamella apicola_C	Bombus fervidus	Bombus_US	US	This study	—	
+202006160733__202006160733_metabat.4	MAG	Gilliamella apicola_C	Bombus pensylvanicus	Bombus_US	US	This study	—	
+Gris1-4	REF	G. apicola	Bombus griseocollis	Bombus_USA_ref	USA	Zhang et al. 2020	GCA_001690335.1	
+Choc5-1	REF	G. apicola	Bombus impatiens	Bombus_USA_ref	USA	Zhang et al. 2020	GCA_001690595.1	
+Occ3-1	REF	G. apicola	Bombus occidentalis	Bombus_USA_ref	USA	Zhang et al. 2020	GCA_001690655.1	
+ESL0254	REF	Gilliamella sp.	Bombus pascuorum	Bombus_EU_ref	Belgium	Engel lab / mBio 2023	GCA_013344985.1	
+ESL0250	REF	Gilliamella sp.	Bombus pascuorum	Bombus_EU_ref	Belgium	Engel lab / mBio 2023	GCA_013345045.1	
+ESL0232	REF	Gilliamella sp.	Bombus terrestris	Bombus_EU_ref	Europe	Engel lab / mBio 2023	GCA_013346885.1	
+R-53144	REF	G. intestini	Bombus sp.	Bombus_EU_ref	Belgium	Meeus et al. 2015	GCA_900094935.1	Type strain G. intestini
+R-53248	REF	G. bombicola	Unknown	Bombus_EU_ref	Belgium	Meeus et al. 2015	GCA_900094945.1	Type strain G. bombicola
+ESL0721	REF	Orbaceae bacterium	Stingless bee	Stingless_bee	Unknown	Sarton-Lohéac et al. 2023 mBio (PRJNA906295)	GCA_029433365.1	Stingless bee gut symbiont; deeply divergent Orbaceae; Engel lab
+ESL0727	REF	Orbaceae bacterium	Stingless bee	Stingless_bee	Unknown	Sarton-Lohéac et al. 2023 mBio (PRJNA906295)	GCA_029433345.1	Stingless bee gut symbiont; deeply divergent Orbaceae; Engel lab
+Pasteurella_dagmatis	OUTGROUP	Pasteurella dagmatis	Homo sapiens (clinical)	Outgroup	UK	EBI 2017	GCA_900186835.1	Deep outgroup; Pasteurellaceae; non-bee root
+Gilli_Pra-s52	REF	Gilliamella sp.	Bombus pratorum	Bombus_CN_ref	China	Zhang et al. 2020	GCA_009795805.1	Bombus pratorum reference (typed OUTGROUP in v2; REF since 2026-11-28)
+Gilli_Pra-s54	REF	Gilliamella sp.	Bombus pratorum	Bombus_CN_ref	China	Zhang et al. 2020	GCA_009795785.1	Bombus pratorum reference (typed OUTGROUP in v2; REF since 2026-11-28)
+Gilli_Pra-s60	REF	Gilliamella sp.	Bombus pratorum	Bombus_CN_ref	China	Zhang et al. 2020	GCA_009795755.1	Bombus pratorum reference (typed OUTGROUP in v2; REF since 2026-11-28)
+Gilli_Pra-s65	REF	Gilliamella sp.	Bombus pratorum	Bombus_CN_ref	China	Zhang et al. 2020	GCA_009795745.1	Bombus pratorum reference (typed OUTGROUP in v2; REF since 2026-11-28)
+wkB1	REF	Gilliamella apicola (type strain)	Apis mellifera	Apis	USA	Kwong et al. 2014	GCF_000599985.1	Apis reference added in v3; GTDB s__Gilliamella apicola
+M1-2G	REF	Gilliamella apis	Apis mellifera	Apis	USA	Zheng et al. 2016	GCF_001690775.1	Apis reference added in v3; BioSample host Apis mellifera (Austin, TX)
+wkB72	REF	Gilliamella apicola (A. cerana lineage)	Apis cerana	Apis	USA	Zheng et al. 2016	GCF_001693745.1	Apis reference added in v3; host per Prasad et al. 2025 IsolateGenomeInfo (gilli_6)
+ESL0443	REF	Gilliamella apicola_E	Apis cerana	Apis	Japan	Ellegaard et al. 2020 / Engel lab	GCF_019469165.1	Apis reference added in v3; BioSample host Apis cerana (Tsukuba)
+wkB108	REF	Gilliamella apicola_K	Apis dorsata	Apis	Malaysia	Zheng et al. 2016	GCF_001690195.1	Apis reference added in v3; BioSample host Apis dorsata (Kuala Lumpur)
+wkB171	REF	Gilliamella apicola_F	Apis andreniformis	Apis	Singapore	Zheng et al. 2016	GCF_001693755.1	Apis reference added in v3; BioSample host Apis andreniformis (Hort Park)
+Orbus_hercynius	OUTGROUP	Orbus hercynius	Wild boar (faeces)	Outgroup	Germany	Volkmann et al. 2010; DSM 22228	GCF_003634275.1	Near outgroup (Orbaceae) added in v3, as in Prasad et al. 2025; Pasteurella stays as the deep root
+202006231018__202006231018_metabat.2	MAG	Gilliamella	Bombus fervidus	Bombus_US	US	This study	—	Added in v3: in 06_MAGs_selected and GTDB but absent from every earlier tree (kofamscan list bug)
+202206071041G__202206071041G_metabat.2_sub	MAG	Gilliamella bombi	Bombus vosnesenskii	Bombus_US	US	This study	—	Added in v3: in 06_MAGs_selected and GTDB but absent from every earlier tree (kofamscan list bug)
