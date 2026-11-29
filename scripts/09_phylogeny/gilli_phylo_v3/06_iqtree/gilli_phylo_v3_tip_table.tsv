@@ -1,0 +1,58 @@
+label	tip_code	ani_cluster	SpeciesID	Country
+202006130802__50	pens_US_01	G. apicola_C	pensylvanicus	US
+202006140655__202006140655_metabat.2	pens_US_02	G. apicola_C	pensylvanicus	US
+202006141241__56	neva_US_01	G. apicola_H	nevadensis	US
+202006181715__202006181715_metabat.1	morr_US_04	G. apicola_M	morrisoni	US
+NV009__NV009_metabat.2	hort_COL_01	G. apicola_M	hortulanus	Colombia
+NV016__NV016_metabat.3	hort_COL_02	G. apicola_M	hortulanus	Colombia
+NV018__NV018_metabat.1	fune_COL_01	G. apicola_M	funebris	Colombia
+202008071537__202008071537_metabat.1	hunt_US_01	G. bombi	huntii	US
+202205261050G__202205261050G_metabat.1	vosn_US_01	G. bombi	vosnesenskii	US
+202206071041G__202206071041G_metabat.2_sub	vosn_US_03	G. bombi	vosnesenskii	US
+202207201102G__202207201102G_metabat.4	vosn_US_02	G. bombi	vosnesenskii	US
+NV006__NV006_metabat.1	fune_COL_02	Gilliamella sp. (no GTDB species)	funebris	Colombia
+202006141411__19	neva_US_02	Gilliamella sp. (no GTDB species)	nevadensis	US
+202006231018__202006231018_metabat.2	ferv_US_07	Gilliamella sp. (no GTDB species)	fervidus	US
+202008210912__202008210912_metabat.4_sub	sono_US_01	Gilliamella sp. (no GTDB species)	sonorus	US
+202009160713__41	pens_US_03	Gilliamella sp. (no GTDB species)	pensylvanicus	US
+NV002__NV002_metabat.4	rubi_COL_01	Gilliamella sp. (no GTDB species)	rubicundus	Colombia
+202006170638__0	morr_US_01	G. apicola_A	morrisoni	US
+202006260754__12	morr_US_03	G. apicola_A	morrisoni	US
+202006170641__202006170641_metabat.1	morr_US_02	G. apicola_A	morrisoni	US
+NV008__NV008_metabat.1_sub	atra_COL_01	G. apicola_C	atratus	Colombia
+NV036__41	atra_COL_02	G. apicola_C	atratus	Colombia
+202008061632__65	ferv_US_01	G. apicola_C	fervidus	US
+202008061638__202008061638_metabat.1_sub	ferv_US_02	G. apicola_C	fervidus	US
+202008210927__202008210927_metabat.1	sono_US_03	G. apicola_C	sonorus	US
+202008280744__202008280744_metabat.5	sono_US_04	G. apicola_C	sonorus	US
+202006191451__39	ferv_US_03	G. apicola_C	fervidus	US
+202006191520__202006191520_metabat.1	ferv_US_04	G. apicola_C	fervidus	US
+202008210916__69	sono_US_05	G. apicola_C	sonorus	US
+202008241711__58	sono_US_02	G. apicola_C	sonorus	US
+202008280737__202008280737_metabat.5	sono_US_06	G. apicola_C	sonorus	US
+202006240912__14	ferv_US_05	G. apicola_C	fervidus	US
+202008071556__202008071556_metabat.1	ferv_US_06	G. apicola_C	fervidus	US
+202009160718__202009160718_metabat.5_sub	pens_US_04	G. apicola_C	pensylvanicus	US
+202006160733__202006160733_metabat.4	pens_US_05	G. apicola_C	pensylvanicus	US
+Gris1-4	Gris1-4	reference	BombusRef	Reference
+Choc5-1	Choc5-1	reference	BombusRef	Reference
+Occ3-1	Occ3-1	reference	BombusRef	Reference
+ESL0254	ESL0254	reference	BombusRef	Reference
+ESL0250	ESL0250	reference	BombusRef	Reference
+ESL0232	ESL0232	reference	BombusRef	Reference
+R-53144	R-53144	reference	BombusRef	Reference
+R-53248	R-53248	reference	BombusRef	Reference
+ESL0721	ESL0721	reference	StinglessBee	Reference
+ESL0727	ESL0727	reference	StinglessBee	Reference
+Pasteurella_dagmatis	Pasteurella_dagmatis	outgroup	Outgroup	Outgroup
+Gilli_Pra-s52	Gilli_Pra-s52	reference	BombusRef	Reference
+Gilli_Pra-s54	Gilli_Pra-s54	reference	BombusRef	Reference
+Gilli_Pra-s60	Gilli_Pra-s60	reference	BombusRef	Reference
+Gilli_Pra-s65	Gilli_Pra-s65	reference	BombusRef	Reference
+wkB1	wkB1	reference	Apis	Reference
+M1-2G	M1-2G	reference	Apis	Reference
+wkB72	wkB72	reference	Apis	Reference
+ESL0443	ESL0443	reference	Apis	Reference
+wkB108	wkB108	reference	Apis	Reference
+wkB171	wkB171	reference	Apis	Reference
+Orbus_hercynius	Orbus_hercynius	outgroup	Outgroup	Outgroup
