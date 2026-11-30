@@ -18,7 +18,7 @@ annot <- read.delim("../00_metadata/mag_tree_annotation.tsv", stringsAsFactors =
   # gilli_v2 row or, for the 2 MAGs added in v3, from its "none" row.
   filter(tree %in% c("gilli_v2", "none"), ani_cluster != "", !ani_cluster %in% c("reference", "outgroup")) %>%
   distinct(mag_id, ani_cluster) %>%
-  mutate(ani_cluster = sub("Gilliamella sp. (sin especie GTDB)", "Gilliamella sp. (no GTDB species)", ani_cluster, fixed = TRUE))
+  mutate(ani_cluster = ani_cluster)   # G-C1..G-C3 named 2026-11-29 (FastANI); old label "Gilliamella sp. (sin especie GTDB)" gone
 # Stable tip codes: reuse the gilli_v2 codes (sp_COUNTRY_nn) so the same MAG keeps
 # the same label across trees; only the MAGs new in v3 get the next free number.
 prev_codes <- read.delim("../00_metadata/mag_tree_annotation.tsv", stringsAsFactors = FALSE) %>%
