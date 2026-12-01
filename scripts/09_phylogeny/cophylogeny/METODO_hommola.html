@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cómo se hizo el test de cofilogenia (Hommola) — Bombus × Snodgrassella / Gilliamella</title>
+<style>
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; max-width: 900px; margin: 2.5rem auto; padding: 0 1.2rem; line-height: 1.55; color: #222; }
+  h1 { font-size: 1.7rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.4rem; border-bottom: 2px solid #ddd; padding-bottom: .2rem; }
+  h3 { font-size: 1.05rem; margin-top: 1.5rem; }
+  .meta { color: #666; font-size: .9rem; }
+  .box { background: #f6f7f9; border-left: 4px solid #0072B2; padding: .7rem 1rem; margin: 1rem 0; }
+  .warn { background: #fff7ed; border-left: 4px solid #D55E00; padding: .7rem 1rem; margin: 1rem 0; }
+  .step { border: 1px solid #e3e3e3; border-radius: 6px; padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .step h3 { margin-top: 0; }
+  dl { display: grid; grid-template-columns: 9rem 1fr; gap: .25rem .8rem; margin: .5rem 0; }
+  dt { font-weight: 600; color: #444; }
+  dd { margin: 0; }
+  code, pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .86rem; }
+  code { background: #f1f1f1; padding: .05rem .3rem; border-radius: 3px; }
+  pre { background: #f1f1f1; padding: .7rem .9rem; border-radius: 5px; overflow-x: auto; }
+  table { border-collapse: collapse; margin: .8rem 0; font-size: .92rem; }
+  th, td { border: 1px solid #ddd; padding: .35rem .6rem; text-align: left; }
+  th { background: #f3f3f3; }
+  td.num, th.num { text-align: right; }
+  figure { margin: 1.2rem 0; }
+  figure img { max-width: 100%; border: 1px solid #e5e5e5; }
+  figcaption { font-size: .85rem; color: #555; margin-top: .3rem; }
+  .small { font-size: .88rem; }
+</style>
+</head>
+<body>
+
+<h1>Cómo se hizo el test de cofilogenia (Hommola)</h1>
+<p class="meta">Bombus × <i>Snodgrassella</i> / <i>Gilliamella</i> · SYMBUS Ch2 · escrito el 1 dic 2026 · corresponde al commit <code>04ec863</code> del repo SYMBUS</p>
+
+<div class="box">
+<b>Qué responde este documento.</b> Cómo se construyeron los tres insumos (árbol de los simbiontes, árbol de los hospederos, tabla de enlaces), qué calcula exactamente el test de Hommola, por qué se corre nodo por nodo y con un nulo de segundo orden, qué salió, y dónde está cada archivo para verificarlo. Está escrito para alguien que no conoce el proyecto.
+</div>
+
+<h2>0. La pregunta y la lógica</h2>
+<p>La pregunta es si los simbiontes intestinales de los abejorros <b>co-diversificaron</b> con sus hospederos: cuando una especie de abejorro se separó de otra, ¿su simbionte se separó con ella? Si fue así, el árbol del simbionte debería parecerse al árbol del hospedero. La alternativa es el <b>host switching</b>: los simbiontes saltan entre especies de abejorro, y entonces el árbol del simbionte no sigue al del hospedero.</p>
+<p>Para comparar dos árboles necesitamos tres cosas: el árbol de los simbiontes, el árbol de los hospederos, y una tabla que diga qué simbionte vive en qué hospedero (los "enlaces"). El test de Hommola et al. (2009) toma esas tres cosas y devuelve un número (una correlación) y un valor p. Seguimos el marco de Prasad et al. 2025 (Nat Commun, abejas <i>Apis</i>) para que nuestro resultado en abejorros sea comparable con el suyo.</p>
+
+<h2>1. Datos de partida</h2>
+<ul>
+  <li><b>113 metagenomas intestinales</b> de abejorros individuales: 92 de Estados Unidos y 22 de Colombia, 22 especies, 5 subgéneros (Pyrobombus, Cullumanobombus, Thoracobombus, Bombias, Psithyrus; nomenclatura de Williams 2008).</li>
+  <li><b>MAGs</b> (genomas ensamblados a partir de los metagenomas): 52 de <i>Snodgrassella</i> y 35 de <i>Gilliamella</i>. Cada MAG viene de una muestra concreta, y la muestra tiene una especie de abejorro.</li>
+  <li><b>Metadata</b> de las muestras: <code>scripts/11_cazyme_analysis/bombus_sample_metadata_2026.csv</code> (una fila por muestra: especie, subgénero, país).</li>
+</ul>
+
+<h2>2. Paso a paso</h2>
+
+<div class="step">
+<h3>Paso 1 · Árbol de los simbiontes (uno por género bacteriano)</h3>
+<dl>
+  <dt>Entra</dt><dd>Los MAGs del género + genomas de referencia públicos (aislados de <i>Apis</i>, de otros <i>Bombus</i>, de abejas sin aguijón) + 1 o 2 genomas de fuera del género como <i>outgroup</i> para enraizar.</dd>
+  <dt>Qué se hace</dt><dd>
+    <ol>
+      <li><b>Predicción de genes</b> en cada genoma (Prodigal).</li>
+      <li><b>Ortólogos</b>: OrthoFinder agrupa los genes en familias (ortogrupos). Nos quedamos con los <b>core de copia única</b>: familias con exactamente un gen por genoma, presentes en casi todos los genomas (<code>--min_taxa</code>: 56 de 62 en Snodgrassella, 50 de 57 en Gilliamella). Son los genes que sirven para reconstruir la historia del genoma, no la de una transferencia horizontal.</li>
+      <li><b>Alineamiento</b> de cada familia (MAFFT <code>--auto</code>) y <b>recorte</b> de columnas mal alineadas (trimAl <code>-automated1</code>).</li>
+      <li><b>Supermatriz</b>: los alineamientos se pegan uno tras otro; un genoma al que le falta una familia lleva guiones en ese bloque.</li>
+      <li><b>Árbol de máxima verosimilitud</b> con IQ-TREE 2, un modelo de evolución por gen elegido automáticamente (<code>-m TEST</code>, partición por ortogrupo), 1000 réplicas de <i>ultrafast bootstrap</i> y 1000 de SH-aLRT para medir el soporte de cada nodo.</li>
+      <li><b>Enraizar</b> en los outgroups y <b>quitar</b> referencias y outgroups: para el test solo quedan los MAGs, porque solo ellos tienen un hospedero en nuestro árbol de abejorros.</li>
+    </ol>
+  </dd>
+  <dt>Sale</dt><dd>
+    <i>Snodgrassella</i> v5: 62 taxones, 533 genes core, 127 575 aminoácidos. <i>Gilliamella</i> v3: 57 taxones, 959 genes core, 284 592 aminoácidos. Para el test: 52 y 35 puntas (solo MAGs).
+  </dd>
+  <dt>Dónde</dt><dd><code>scripts/09_phylogeny/snod_phylo_v5/</code> y <code>gilli_phylo_v3/</code> (scripts <code>01</code> a <code>05</code>; árbol en <code>0x_iqtree/*.treefile</code>; soporte y modelos en <code>*.iqtree</code>).</dd>
+</dl>
+</div>
+
+<div class="step">
+<h3>Paso 2 · Árbol de los hospederos</h3>
+<dl>
+  <dt>Entra</dt><dd>Mitogenomas de 111 de las 113 muestras (ensamblados por el colaborador a partir de las mismas lecturas metagenómicas), más 8 de <i>Apis</i>, 24 de abejas sin aguijón y <i>Euglossa</i>.</dd>
+  <dt>Qué se hace</dt><dd>
+    <ol>
+      <li>El colaborador alineó los <b>13 genes codificantes mitocondriales</b> (COX1–3, CYTB, ND1–6, ND4L, ATP6, ATP8), limpió los alineamientos, los concatenó (12 735 nt) y corrió IQ-TREE 3. Nos envió el árbol, la supermatriz y los alineamientos por gen. <span class="small">(Programa de alineamiento, modelo y partición exactos: preguntar; no vienen en el zip.)</span></li>
+      <li>Nosotros lo <b>enraizamos en <i>Euglossa</i></b> (grupo hermano de todas las demás abejas corbiculadas) y quitamos <i>Apis</i> y las abejas sin aguijón: queda un árbol solo de <i>Bombus</i>, una punta por muestra.</li>
+      <li>Control de calidad: todas las etiquetas de especie coinciden con la metadata, salvo <b>NV048</b>: identificada como <i>B. robustus</i> por morfología, cae dentro del clado de <i>B. atratus</i> (soporte 100). Se re-identificó como <i>atratus</i> y se corrigió en toda la metadata (registro en <code>bombus_sample_metadata_2026_CHANGELOG.md</code>).</li>
+      <li><b>Una punta por especie</b>: para cada especie se conserva la muestra con la rama terminal más corta (evita muestras con posibles pseudogenes nucleares o contaminación). Quedan 22 especies; 11 de ellas tienen MAGs de cada género.</li>
+    </ol>
+  </dd>
+  <dt>Sale</dt><dd><code>host_tree_bombus_species.nwk</code> (22 especies), <code>host_tree_bombus_samples.nwk</code> (111 muestras), y una versión colapsada por subgénero.</dd>
+  <dt>Dónde</dt><dd><code>scripts/09_phylogeny/host_mito_tree/</code>: originales en <code>00_from_collaborator/</code>, procesamiento en <code>01_root_and_link.R</code>, salidas en <code>01_rooted/</code>.</dd>
+</dl>
+<figure>
+  <img src="../host_mito_tree/01_rooted/host_tree_subgenera.png" alt="Árbol de hospederos colapsado por subgénero">
+  <figcaption>Árbol de hospederos colapsado por subgénero. Cullumanobombus es hermano de Pyrobombus; Thoracobombus de Psithyrus; Bombias basal. Coincide a nivel de subgénero con Cameron, Hines y Williams 2007 y con Santos Júnior et al. 2022.</figcaption>
+</figure>
+</div>
+
+<div class="step">
+<h3>Paso 3 · Tabla de enlaces: qué MAG vive en qué hospedero</h3>
+<p>Cada MAG se liga a su muestra (el prefijo del nombre del MAG es el ID de la muestra) y la muestra a su especie de abejorro según la metadata. En <i>Snodgrassella</i> los 52 MAGs tienen su especie en el árbol de hospederos; en <i>Gilliamella</i> los 35. Una especie de abejorro puede tener varios MAGs (p. ej. 9 MAGs de <i>Snodgrassella</i> vienen de <i>B. fervidus</i>). La tabla está en <code>host_mito_tree/01_rooted/mag_host_links.tsv</code>.</p>
+</div>
+
+<div class="step">
+<h3>Paso 4 · El test de Hommola: qué calcula</h3>
+<p>Hommola et al. (2009, <i>Mol Biol Evol</i>) propusieron una prueba sencilla y sin supuestos sobre eventos (no reconstruye duplicaciones ni saltos). La idea:</p>
+<ol>
+  <li>En cada árbol se mide la <b>distancia patrística</b> entre todas las puntas (la longitud de rama que hay que recorrer para ir de una a otra).</li>
+  <li>Se toman <b>todos los pares de enlaces</b>. Un enlace es "MAG <i>i</i> en hospedero <i>h(i)</i>". Para cada par de MAGs (<i>i</i>, <i>j</i>) se anotan dos números: la distancia entre sus hospederos, <i>d<sub>H</sub></i>(<i>h(i)</i>, <i>h(j)</i>), y la distancia entre los MAGs, <i>d<sub>P</sub></i>(<i>i</i>, <i>j</i>).</li>
+  <li>Se calcula la <b>correlación de Pearson R</b> entre las dos columnas. Si hay co-diversificación, MAGs cercanos viven en hospederos cercanos y MAGs lejanos en hospederos lejanos: R alto y positivo. Si los simbiontes saltan entre hospederos, no hay relación: R cerca de 0.</li>
+  <li><b>Valor p por permutación</b>: se barajan las etiquetas de los MAGs 999 veces (cada MAG se reasigna al azar a otra posición del árbol de simbiontes), se recalcula R cada vez, y p = proporción de barajados con R igual o mayor que el observado (más 1 en el numerador y denominador, como es estándar).</li>
+</ol>
+<p><b>Ejemplo de juguete.</b> Tres hospederos A, B, C con <i>d<sub>H</sub></i>(A,B) = 1, <i>d<sub>H</sub></i>(A,C) = <i>d<sub>H</sub></i>(B,C) = 4. Cuatro MAGs: m1 en A, m2 en B, m3 y m4 en C. Distancias entre MAGs: m1–m2 = 1, m3–m4 = 0.5, todas las demás = 5.</p>
+<table>
+  <tr><th>par de MAGs</th><th>hospederos</th><th class="num">d<sub>H</sub></th><th class="num">d<sub>P</sub></th></tr>
+  <tr><td>m1, m2</td><td>A, B</td><td class="num">1</td><td class="num">1</td></tr>
+  <tr><td>m1, m3</td><td>A, C</td><td class="num">4</td><td class="num">5</td></tr>
+  <tr><td>m1, m4</td><td>A, C</td><td class="num">4</td><td class="num">5</td></tr>
+  <tr><td>m2, m3</td><td>B, C</td><td class="num">4</td><td class="num">5</td></tr>
+  <tr><td>m2, m4</td><td>B, C</td><td class="num">4</td><td class="num">5</td></tr>
+  <tr><td>m3, m4</td><td>C, C</td><td class="num">0</td><td class="num">0.5</td></tr>
+</table>
+<p>Las dos columnas suben y bajan juntas: R ≈ 0.99. Los árboles son congruentes. Fíjate en la última fila: dos MAGs del <b>mismo</b> hospedero tienen <i>d<sub>H</sub></i> = 0. Por eso el test también premia la <i>especificidad</i> (cepas que se quedan en su especie de hospedero), no solo la co-diversificación estricta. Prasad tiene la misma propiedad; lo decimos como caveat.</p>
+</div>
+
+<div class="step">
+<h3>Paso 5 · Nodo por nodo, no solo el árbol entero</h3>
+<p>La co-diversificación puede ocurrir en una parte del árbol y no en otra (p. ej. en <i>S. communis</i> pero no en <i>S. alvi_D</i>). Por eso, siguiendo a Prasad, el test se corre en <b>cada nodo interno</b> del árbol de simbiontes usando solo los MAGs que descienden de ese nodo. Para que el test tenga sentido, un nodo se prueba solo si tiene <b>≥ 7 MAGs de ≥ 3 especies de hospedero</b>. Un nodo se declara "co-diversificando" con el criterio estricto de Prasad: <b>R &gt; 0.75 y p &lt; 0.01</b>. También se reporta cuántos nodos pasan solo p &lt; 0.05, que es mucho más laxo.</p>
+<p>Resultado: 14 nodos probados en <i>Snodgrassella</i> y 11 en <i>Gilliamella</i>.</p>
+</div>
+
+<div class="step">
+<h3>Paso 6 · Nulo de segundo orden: ¿cuántos nodos saldrían por azar?</h3>
+<p>Los nodos están anidados (el nodo padre contiene a los hijos), así que no son tests independientes y "2 nodos significativos" no se puede interpretar solo. Prasad resuelve esto con un segundo nivel de permutación: <b>se barajan las etiquetas de las especies en el árbol de hospederos</b> (cada especie de abejorro recibe la posición de otra), se vuelve a correr <i>todo</i> el procedimiento nodo por nodo, y se cuenta cuántos nodos salen significativos. Se repite 999 veces. Eso da el número de nodos significativos que esperaríamos si el árbol de hospederos no tuviera nada que ver con el de simbiontes. El valor <b>P</b> final es la fracción de barajados en los que salieron tantos o más nodos significativos que los observados.</p>
+<p>Diferencia práctica con Prasad: ellos usaron 100 barajados; nosotros 100 primero (P = 0.059 y 0.020) y luego 999 para un P más fino.</p>
+</div>
+
+<h2>3. Resultado</h2>
+<table>
+  <tr><th></th><th class="num">nodos probados</th><th class="num">co-diversificando (R &gt; 0.75, p &lt; 0.01)</th><th class="num">esperado por azar</th><th class="num">obs / esp</th><th class="num">P</th></tr>
+  <tr><td><i>Snodgrassella</i> v5 (52 MAGs, 11 hospederos)</td><td class="num">14</td><td class="num">2</td><td class="num">0.38</td><td class="num">5.3</td><td class="num">0.039</td></tr>
+  <tr><td><i>Gilliamella</i> v3 (35 MAGs, 11 hospederos)</td><td class="num">11</td><td class="num">2</td><td class="num">0.03</td><td class="num">71</td><td class="num">0.004</td></tr>
+  <tr><td>Prasad et al. 2025, <i>Apis</i> (todos los géneros)</td><td class="num">192</td><td class="num">13</td><td class="num">≈ 11</td><td class="num">1.2</td><td class="num">n.s.</td></tr>
+</table>
+
+<h3>Lectura en <i>Snodgrassella</i></h3>
+<ul>
+  <li>Los dos nodos co-diversificando son el clado de <b><i>S. communis</i></b> (11 MAGs, R = 0.88) y <i>S. communis</i> + C1 (15 MAGs, R = 0.78). Dentro de <i>S. communis</i>, los MAGs de <i>vosnesenskii</i> + <i>huntii</i> (Pyrobombus) forman un grupo y los de <i>fervidus</i> + <i>sonorus</i> (Thoracobombus) otro: el árbol del simbionte reproduce la división entre subgéneros.</li>
+  <li><b><i>S. alvi_D</i></b> (22 MAGs): R entre 0.2 y 0.5, p &lt; 0.01 pero por debajo del umbral de R. Los <i>atratus</i> colombianos son hermanos de todo el alvi_D de US (compatible con la separación de ~3 Ma), pero dentro de US las cepas no siguen a <i>fervidus</i>, <i>pensylvanicus</i> ni <i>sonorus</i>.</li>
+  <li>El clado colombiano <b>C2</b> (8 MAGs): R ≈ 0, p = 0.54. Las cepas se reparten entre <i>funebris</i>, <i>hortulanus</i>, <i>robustus</i> y <i>rubicundus</i> sin seguir la filogenia de esas especies: host switching dentro de la radiación colombiana de Cullumanobombus.</li>
+</ul>
+<figure>
+  <img src="snod_v5/hommola_tree_nodes.png" alt="Snodgrassella: nodos probados">
+  <figcaption>Árbol de MAGs de <i>Snodgrassella</i>. Cada nodo probado lleva un círculo coloreado por R (rojo = positivo) con su R y p; los círculos grandes son los que cumplen R &gt; 0.75 y p &lt; 0.01. Puntas coloreadas por subgénero del hospedero; triángulo = US, círculo = Colombia. Longitudes de rama comprimidas (^0.35) para legibilidad.</figcaption>
+</figure>
+<figure>
+  <img src="snod_v5/hommola_null_hist.png" alt="Snodgrassella: nulo de segundo orden">
+  <figcaption>Nulo de segundo orden para <i>Snodgrassella</i>: cuántos nodos salen significativos cuando se barajan las especies del árbol de hospederos. La línea roja es lo observado. (La figura muestra la corrida de 100 barajados; la de 999 da media 0.38 y P = 0.039.)</figcaption>
+</figure>
+
+<h3>Lectura en <i>Gilliamella</i></h3>
+<ul>
+  <li>Los dos nodos significativos son grandes: el clado que excluye a las especies nuevas G-C1 y G-C2 (30 MAGs, R = 0.85) y ese mismo sin <i>apicola_A</i> (27 MAGs, R = 0.92). Lo que capturan es la división <b><i>apicola_C</i> en Thoracobombus</b> contra <b><i>apicola_M</i> + <i>bombi</i> + G-C3 en Cullumanobombus + Pyrobombus</b>, que calca la división entre subgéneros.</li>
+  <li>Dentro de <i>apicola_C</i> (solo Thoracobombus) R ≤ 0.3, no significativo: a nivel de cepa no hay señal.</li>
+  <li>Es decir, en <i>Gilliamella</i> la señal es de <b>linaje por subgénero</b>, no de cepas por especie.</li>
+</ul>
+<figure>
+  <img src="gilli_v3/hommola_tree_nodes.png" alt="Gilliamella: nodos probados">
+  <figcaption>Árbol de MAGs de <i>Gilliamella</i> con los nodos probados.</figcaption>
+</figure>
+<figure>
+  <img src="snod_v5/tanglegram_host_vs_symbiont.png" alt="Tanglegram hospedero vs Snodgrassella">
+  <figcaption>Tanglegram: árbol de especies de abejorro (izquierda) frente al árbol de MAGs de <i>Snodgrassella</i> (derecha); cada línea es un enlace MAG → hospedero, coloreado por subgénero. Es la representación visual de la tabla de enlaces del paso 3.</figcaption>
+</figure>
+
+<h2>4. Diferencias con Prasad et al. 2025 y caveats</h2>
+<table>
+  <tr><th>Punto</th><th>Prasad 2025</th><th>Aquí</th></tr>
+  <tr><td>Árbol de hospederos</td><td>5 especies de <i>Apis</i></td><td>22 especies de <i>Bombus</i> (11 con MAGs por género), mitogenomas</td></tr>
+  <tr><td>Genomas de referencia</td><td>Se quedan en el árbol como filas vacías (solo rellenan el tamaño mínimo del nodo)</td><td>Se quitan; el mínimo de 7 cuenta solo MAGs (más estricto)</td></tr>
+  <tr><td>Permutaciones de Hommola</td><td>999 (scikit-bio)</td><td>999</td></tr>
+  <tr><td>Barajados de segundo orden</td><td>100</td><td>999</td></tr>
+  <tr><td>Umbral</td><td>R &gt; 0.75 y p &lt; 0.01</td><td>Igual</td></tr>
+  <tr><td>Implementación</td><td>Python, <code>12-phylogenies.py</code></td><td>R, <code>01_hommola.R</code>, mismo algoritmo</td></tr>
+</table>
+<div class="warn">
+<b>Caveats para decir junto con el resultado.</b>
+<ul>
+  <li>Son 2 nodos significativos por género. El nulo de segundo orden es la comparación correcta, pero el número absoluto es pequeño.</li>
+  <li>El árbol de hospederos es solo mitocondrial. Tres identificaciones de Pyrobombus están en duda (huntii 202006140954 y 202006191514, mixtus 202006191500 caen con <i>flavifrons</i>) y hay ramas largas en huntii 202006191502/202008071537, <i>griseocollis</i> e <i>insularis</i>. De esas muestras, solo huntii 202008071537 (la de rama larga) aporta MAGs a los árboles probados (1 de cada género; es el único <i>huntii</i> con MAG), así que el efecto sobre el test es pequeño, pero hay que resolverlas.</li>
+  <li>Pares de MAGs del mismo hospedero tienen <i>d<sub>H</sub></i> = 0: el test premia especificidad además de co-diversificación (igual en Prasad).</li>
+  <li>Muestreo desigual: Colombia aporta 4 especies de Cullumanobombus y 1 de Thoracobombus (<i>atratus</i>).</li>
+</ul>
+</div>
+
+<h2>5. Dónde está todo y cómo reproducirlo</h2>
+<pre>scripts/09_phylogeny/
+├── snod_phylo_v5/            árbol de Snodgrassella (scripts 01–05, 07_iqtree/)
+├── gilli_phylo_v3/           árbol de Gilliamella   (scripts 01–05, 06_iqtree/)
+├── host_mito_tree/
+│   ├── 00_from_collaborator/ árbol, supermatriz y alineamientos por gen (originales)
+│   ├── 01_root_and_link.R    enraíza, poda, tabla MAG → muestra → especie
+│   ├── 02_subgenus_tree.R    árbol por subgénero, comparación con Cameron 2007
+│   └── 01_rooted/            host_tree_bombus_{samples,species}.nwk, mag_host_links.tsv
+└── cophylogeny/
+    ├── 01_hommola.R          el test (Rscript 01_hommola.R snod_v5 999)
+    ├── README.md             tabla de equivalencias con Prasad, resultados, caveats
+    ├── snod_v5/, gilli_v3/   hommola_nodes.tsv (una fila por nodo probado),
+    │                         hommola_summary.txt, hommola_second_order_null.tsv,
+    │                         hommola_tree_nodes.png, hommola_null_hist.png,
+    │                         tanglegram_host_vs_symbiont.png
+    └── METODO_hommola.html   este documento</pre>
+<p>Para revisar un nodo concreto: abre <code>hommola_nodes.tsv</code>; cada fila tiene el número de nodo (el mismo que usa <code>ape</code> en R), cuántos MAGs y hospederos incluye, R, p, la lista de hospederos, los clusters ANI y los subgéneros. Para rehacer todo desde los árboles ya construidos, en el laptop:</p>
+<pre>cd scripts/09_phylogeny/host_mito_tree && Rscript 01_root_and_link.R
+cd ../cophylogeny && Rscript 01_hommola.R snod_v5 999 && Rscript 01_hommola.R gilli_v3 999</pre>
+<p class="small">Tarda unos minutos por género con 100 barajados y alrededor de una hora con 999. Los árboles de simbiontes se construyeron en el clúster (sbatch); los scripts están en cada carpeta.</p>
+
+<h2>6. Glosario</h2>
+<dl>
+  <dt>MAG</dt><dd>Genoma ensamblado a partir de un metagenoma (metagenome-assembled genome).</dd>
+  <dt>Ortogrupo core de copia única</dt><dd>Familia de genes con un solo gen por genoma, presente en casi todos; base del árbol "de genoma completo".</dd>
+  <dt>Supermatriz</dt><dd>Alineamientos de muchos genes pegados uno tras otro.</dd>
+  <dt>UFboot / SH-aLRT</dt><dd>Dos medidas de soporte de IQ-TREE; UFboot ≥ 95 se considera sólido.</dd>
+  <dt>Distancia patrística</dt><dd>Suma de longitudes de rama entre dos puntas de un árbol.</dd>
+  <dt>Enlace</dt><dd>Un par (MAG, hospedero): "este MAG vive en esta especie".</dd>
+  <dt>Test de permutación</dt><dd>Se baraja algo al azar muchas veces para ver qué tan a menudo sale un valor tan extremo como el observado.</dd>
+  <dt>Nulo de segundo orden</dt><dd>Permutación encima de la permutación: barajar los hospederos y repetir todos los tests para saber cuántos "éxitos" da el azar.</dd>
+  <dt>Co-diversificación</dt><dd>El simbionte se separa cuando se separa el hospedero; los árboles se parecen.</dd>
+  <dt>Host switching</dt><dd>El simbionte pasa de una especie de hospedero a otra; los árboles no se parecen.</dd>
+</dl>
+
+<p class="meta">Referencias: Hommola K, Smith JE, Qiu Y, Gilks WR (2009) Mol Biol Evol 26:1457–1468. Prasad A et al. (2025) Nat Commun 16:9069; código en github.com/Aiswarya-prasad/honeybee-cross-species-metagenomics. Cameron SA, Hines HM, Williams PH (2007) Biol J Linn Soc 91:161–188. Santos Júnior JE, Williams PH et al. (2022) Diversity 14:238.</p>
+
+</body>
+</html>
