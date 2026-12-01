@@ -27,12 +27,12 @@ node: n MAGs, n hosts, R, p, hosts, ANI clusters, subgenera), `hommola_summary.t
 coloured by R, big = significant), `hommola_null_hist.png` (Prasad Fig. 3B style),
 `tanglegram_host_vs_symbiont.{png,pdf}`.
 
-## Results, 100 host-label shuffles (2026-12-01)
+## Results, 999 host-label shuffles (2026-12-01; the 100-shuffle run gave P = 0.059 / 0.020)
 
 | | nodes tested | significant (R > 0.75, p < 0.01) | p < 0.05 | null mean (max) | obs / exp | P(null ≥ obs) |
 |---|---|---|---|---|---|---|
-| *Snodgrassella* v5 | 14 | 2 | 13 | 0.35 (2) | 5.7 | 0.059 |
-| *Gilliamella* v3 | 11 | 2 | 9 | 0.03 (2) | 67 | 0.020 |
+| *Snodgrassella* v5 | 14 | 2 | 13 | 0.38 (4) | 5.3 | 0.039 |
+| *Gilliamella* v3 | 11 | 2 | 9 | 0.03 (2) | 71 | 0.004 |
 
 For comparison, Prasad et al. 2025 (honeybees): 13 / 192 nodes, observed / expected ≈ 1.2
 (hominid gut symbionts ≈ 12).
@@ -55,7 +55,7 @@ not significant.
 ## Caveats to state with the result
 
 - Nodes are nested, not independent; the second-order null is the right comparison, not
-  the per-node p alone. With 100 shuffles P has a floor of 0.01 (999-shuffle run pending).
+  the per-node p alone. Final run used 999 shuffles (`Rscript 01_hommola.R snod_v5 999`).
 - The host tree is mitochondrial only; three sample identifications are still open
   (huntii 202006140954 / 202006191514, mixtus 202006191500) and griseocollis /
   insularis have long branches.
