@@ -49,7 +49,7 @@ pa <- ggtree(tr_c, linewidth = 0.6) %<+% tc +
   geom_treescale(fontsize = 2.5, linesize = 0.4, x = 0, y = 0.4) +
   labs(title = "How the sampled Bombus subgenera relate (host mitogenome tree, subgenera collapsed)",
        subtitle = "13 mt CDS, IQ-TREE 3, rooted on Euglossa; triangle = subgenus MRCA, numbers = UFboot of the nodes joining subgenera") +
-  theme_tree() + theme(legend.position = "bottom") + xlim(0, max(node.depth.edgelength(tr_c)) * 2.6)
+  theme_tree2() + theme(legend.position = "bottom") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_c)) * 2.6)
 ggsave("01_rooted/host_tree_subgenera.png", pa, width = 10, height = 5, dpi = 200)
 ggsave("01_rooted/host_tree_subgenera.pdf", pa, width = 10, height = 5)
 
@@ -101,11 +101,13 @@ if (file.exists(f07)) {
   plot(co, link.type = "curved", link.lwd = 2, link.col = make.transparent("#0072B2", 0.5), fsize = 0.8,
        mar = c(0.5, 0.5, 3, 0.5))
   title(sprintf("Our mitogenome tree (left) vs Cameron, Hines & Williams 2007 (right)  ·  RF = %d / %d splits", rf_raw, 2 * (Ntip(ours) - 3)), cex.main = 0.9, line = 1)
+  mtext("branch lengths: substitutions per site (both trees)", side = 1, line = -0.5, cex = 0.8, col = "grey30")
   dev.off()
   png("01_rooted/tanglegram_vs_Cameron2007.png", width = 2000, height = 1600, res = 200)
   plot(co, link.type = "curved", link.lwd = 2, link.col = make.transparent("#0072B2", 0.5), fsize = 0.8,
        mar = c(0.5, 0.5, 3, 0.5))
   title(sprintf("Our mitogenome tree (left) vs Cameron, Hines & Williams 2007 (right)  ·  RF = %d / %d splits", rf_raw, 2 * (Ntip(ours) - 3)), cex.main = 0.9, line = 1)
+  mtext("branch lengths: substitutions per site (both trees)", side = 1, line = -0.5, cex = 0.8, col = "grey30")
   dev.off()
 } else message("2007 tree not found; skipping comparison")
 message("done")

@@ -38,7 +38,7 @@ p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "PROVISIONAL: host tree with COI-barcode re-identifications applied (labels only)",
        subtitle = "Bold red labels = re-identified (NV048 -> atratus; 5 Pyrobombus -> centralis). Pending morphological check.") +
-  theme_tree2() + theme(legend.position = "right") + xlim(0, max(node.depth.edgelength(tr_b)) * 1.5)
+  theme_tree2() + theme(legend.position = "right") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_b)) * 1.5)
 ggsave("03_reid_preview/host_tree_bombus_samples_REID.pdf", p1, width = 10, height = 16)
 ggsave("03_reid_preview/host_tree_bombus_samples_REID.png", p1, width = 10, height = 16, dpi = 200)
 
@@ -60,7 +60,7 @@ p2 <- ggtree(tr_s, linewidth = 0.5) %<+% ts +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "PROVISIONAL: one tip per species after re-identification",
        subtitle = sprintf("%d species (mixtus gone, centralis added); 13 mt CDS, IQ-TREE 3, rooted on Euglossa", Ntip(tr_s))) +
-  theme_tree2() + theme(legend.position = "right") + xlim(0, max(node.depth.edgelength(tr_s)) * 1.5)
+  theme_tree2() + theme(legend.position = "right") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_s)) * 1.5)
 ggsave("03_reid_preview/host_tree_bombus_species_REID.pdf", p2, width = 8.5, height = 7)
 ggsave("03_reid_preview/host_tree_bombus_species_REID.png", p2, width = 8.5, height = 7, dpi = 200)
 message(Ntip(tr_s), " species; done")

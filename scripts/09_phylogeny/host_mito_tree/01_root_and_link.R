@@ -75,7 +75,7 @@ p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "Bombus host phylogeny, 13 mitochondrial CDS (IQ-TREE 3), one tip per sample",
        subtitle = "Rooted on Euglossa; Apis and Meliponini dropped; UFboot shown only when < 95; NV048 re-identified as B. atratus") +
-  theme_tree2() + theme(legend.position = "right") + xlim(0, max(node.depth.edgelength(tr_b)) * 1.5)
+  theme_tree2() + theme(legend.position = "right") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_b)) * 1.5)
 ggsave("01_rooted/host_tree_bombus_samples.pdf", p1, width = 10, height = 16)
 ggsave("01_rooted/host_tree_bombus_samples.png", p1, width = 10, height = 16, dpi = 200)
 ts <- tibble(label = tr_s$tip.label) %>% left_join(rep, by = c("label" = "species"))
@@ -86,7 +86,7 @@ p2 <- ggtree(tr_s, linewidth = 0.5) %<+% ts +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "Bombus host phylogeny, one tip per species (sample with shortest terminal branch)",
        subtitle = "13 mitochondrial CDS, IQ-TREE 3, rooted on Euglossa") +
-  theme_tree2() + theme(legend.position = "right") + xlim(0, max(node.depth.edgelength(tr_s)) * 1.4)
+  theme_tree2() + theme(legend.position = "right") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_s)) * 1.4)
 ggsave("01_rooted/host_tree_bombus_species.pdf", p2, width = 8, height = 7)
 ggsave("01_rooted/host_tree_bombus_species.png", p2, width = 8, height = 7, dpi = 200)
 message("done")
