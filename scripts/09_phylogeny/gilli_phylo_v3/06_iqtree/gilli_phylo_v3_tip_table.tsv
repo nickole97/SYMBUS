@@ -10,12 +10,12 @@ NV018__NV018_metabat.1	fune_COL_01	G. apicola_M	funebris	Colombia
 202205261050G__202205261050G_metabat.1	vosn_US_01	G. bombi	vosnesenskii	US
 202206071041G__202206071041G_metabat.2_sub	vosn_US_03	G. bombi	vosnesenskii	US
 202207201102G__202207201102G_metabat.4	vosn_US_02	G. bombi	vosnesenskii	US
-NV006__NV006_metabat.1	fune_COL_02	Gilliamella sp. (no GTDB species)	funebris	Colombia
-202006141411__19	neva_US_02	Gilliamella sp. (no GTDB species)	nevadensis	US
-202006231018__202006231018_metabat.2	ferv_US_07	Gilliamella sp. (no GTDB species)	fervidus	US
-202008210912__202008210912_metabat.4_sub	sono_US_01	Gilliamella sp. (no GTDB species)	sonorus	US
-202009160713__41	pens_US_03	Gilliamella sp. (no GTDB species)	pensylvanicus	US
-NV002__NV002_metabat.4	rubi_COL_01	Gilliamella sp. (no GTDB species)	rubicundus	Colombia
+NV006__NV006_metabat.1	fune_COL_02	G-C3	funebris	Colombia
+202006141411__19	neva_US_02	G-C1	nevadensis	US
+202006231018__202006231018_metabat.2	ferv_US_07	G-C1	fervidus	US
+202008210912__202008210912_metabat.4_sub	sono_US_01	G-C1	sonorus	US
+202009160713__41	pens_US_03	G-C1	pensylvanicus	US
+NV002__NV002_metabat.4	rubi_COL_01	G-C2	rubicundus	Colombia
 202006170638__0	morr_US_01	G. apicola_A	morrisoni	US
 202006260754__12	morr_US_03	G. apicola_A	morrisoni	US
 202006170641__202006170641_metabat.1	morr_US_02	G. apicola_A	morrisoni	US

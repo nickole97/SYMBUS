@@ -1,0 +1,88 @@
+tree	mag_id	tip_label_in_tree	sample_id	ani_cluster	label_in_plot	species	subgenus	country	id_certainty	host_tip_sample	host_tip_species
+snod_v5	202006130802__202006130802_maxbin.001	202006130802__202006130802_maxbin.001	202006130802	S. alvi_D	pens_US_01	pensylvanicus	Thoracobombus	US	high	202006130802	pensylvanicus
+snod_v5	202006140655__39_sub	202006140655__39_sub	202006140655	S. alvi_D	pens_US_02	pensylvanicus	Thoracobombus	US	high	202006140655	pensylvanicus
+snod_v5	202006141241__9	202006141241__9	202006141241	S. alvi_C	neva_US_01	nevadensis	Bombias	US	moderate	202006141241	nevadensis
+snod_v5	202006160733__202006160733_maxbin.001	202006160733__202006160733_maxbin.001	202006160733	S. alvi_D	pens_US_03	pensylvanicus	Thoracobombus	US	high	202006160733	pensylvanicus
+snod_v5	202006191005__62	202006191005__62	202006191005	S. communis	ferv_US_01	fervidus	Thoracobombus	US	high	202006191005	fervidus
+snod_v5	202006191009__20	202006191009__20	202006191009	S. communis	ferv_US_02	fervidus	Thoracobombus	US	high	202006191009	fervidus
+snod_v5	202006191451__58	202006191451__58	202006191451	S. alvi_D	ferv_US_03	fervidus	Thoracobombus	US	high	202006191451	fervidus
+snod_v5	202006191520__22_sub	202006191520__22_sub	202006191520	S. alvi_D	ferv_US_04	fervidus	Thoracobombus	US	high	202006191520	fervidus
+snod_v5	202006231015__64	202006231015__64	202006231015	S. alvi_D	ferv_US_05	fervidus	Thoracobombus	US	high	202006231015	fervidus
+snod_v5	202006231018__202006231018_metabat.1	202006231018__202006231018_metabat.1	202006231018	S. alvi_D	ferv_US_06	fervidus	Thoracobombus	US	high	202006231018	fervidus
+snod_v5	202006240912__78	202006240912__78	202006240912	S. alvi_D	ferv_US_07	fervidus	Thoracobombus	US	high	202006240912	fervidus
+snod_v5	202008061632__202008061632_maxbin.002_sub	202008061632__202008061632_maxbin.002_sub	202008061632	S. alvi_D	ferv_US_08	fervidus	Thoracobombus	US	high	202008061632	fervidus
+snod_v5	202008061638__43	202008061638__43	202008061638	S. alvi_D	ferv_US_09	fervidus	Thoracobombus	US	high	202008061638	fervidus
+snod_v5	202008071537__202008071537_maxbin.001	202008071537__202008071537_maxbin.001	202008071537	S. communis	hunt_US_01	huntii	Pyrobombus	US	moderate	202008071537	huntii
+snod_v5	202008210912__55	202008210912__55	202008210912	S. alvi_D	sono_US_01	sonorus	Thoracobombus	US	high	202008210912	sonorus
+snod_v5	202008210916__3	202008210916__3	202008210916	S. alvi_D	sono_US_02	sonorus	Thoracobombus	US	high	202008210916	sonorus
+snod_v5	202008210927__202008210927_metabat.2	202008210927__202008210927_metabat.2	202008210927	S. alvi_D	sono_US_03	sonorus	Thoracobombus	US	high	202008210927	sonorus
+snod_v5	202008210927__41_sub	202008210927__41_sub	202008210927	S. communis	sono_US_04	sonorus	Thoracobombus	US	high	202008210927	sonorus
+snod_v5	202008241711__8	202008241711__8	202008241711	S. alvi_D	sono_US_05	sonorus	Thoracobombus	US	high	202008241711	sonorus
+snod_v5	202008270624__202008270624_metabat.4_sub	202008270624__202008270624_metabat.4_sub	202008270624	S. alvi_D	sono_US_06	sonorus	Thoracobombus	US	high	202008270624	sonorus
+snod_v5	202008270624__39_sub	202008270624__39_sub	202008270624	S. communis	sono_US_07	sonorus	Thoracobombus	US	high	202008270624	sonorus
+snod_v5	202008280618__0	202008280618__0	202008280618	S. alvi_D	sono_US_08	sonorus	Thoracobombus	US	high	202008280618	sonorus
+snod_v5	202008280744__48_sub	202008280744__48_sub	202008280744	S. alvi_D	sono_US_09	sonorus	Thoracobombus	US	high	202008280744	sonorus
+snod_v5	202009160716__9	202009160716__9	202009160716	S. alvi_D	pens_US_04	pensylvanicus	Thoracobombus	US	high	202009160716	pensylvanicus
+snod_v5	202009160718__37	202009160718__37	202009160718	S. alvi_D	pens_US_05	pensylvanicus	Thoracobombus	US	high	202009160718	pensylvanicus
+snod_v5	202204121034G__202204121034G_maxbin.001	202204121034G__202204121034G_maxbin.001	202204121034G	S. communis	vosn_US_01	vosnesenskii	Pyrobombus	US	high	202204121034G	vosnesenskii
+snod_v5	202204261031G__202204261031G_maxbin.001	202204261031G__202204261031G_maxbin.001	202204261031G	S. communis	vosn_US_02	vosnesenskii	Pyrobombus	US	high	202204261031G	vosnesenskii
+snod_v5	202205261050G__14_sub	202205261050G__14_sub	202205261050G	S. communis	vosn_US_03	vosnesenskii	Pyrobombus	US	high	202205261050G	vosnesenskii
+snod_v5	202206071034G__20	202206071034G__20	202206071034G	S. communis	vosn_US_04	vosnesenskii	Pyrobombus	US	high	202206071034G	vosnesenskii
+snod_v5	202206071041G__39	202206071041G__39	202206071041G	S. communis	vosn_US_05	vosnesenskii	Pyrobombus	US	high	202206071041G	vosnesenskii
+snod_v5	202206231027G__202206231027G_maxbin.001	202206231027G__202206231027G_maxbin.001	202206231027G	S. communis	vosn_US_06	vosnesenskii	Pyrobombus	US	high	202206231027G	vosnesenskii
+snod_v5	NV006__54_sub	NV006__54_sub	NV006	C1	fune_COL_01	funebris	Cullumanobombus	Colombia	high	NV006	funebris
+snod_v5	NV008__NV008_maxbin.001	NV008__NV008_maxbin.001	NV008	S. alvi_D	atra_COL_01	atratus	Thoracobombus	Colombia	high	NV008	atratus
+snod_v5	NV009__38	NV009__38	NV009	C2	hort_COL_01	hortulanus	Cullumanobombus	Colombia	moderate	NV009	hortulanus
+snod_v5	NV015__NV015_metabat.3	NV015__NV015_metabat.3	NV015	C2	rubi_COL_01	rubicundus	Cullumanobombus	Colombia	high	NV015	rubicundus
+snod_v5	NV015__NV015_metabat.8	NV015__NV015_metabat.8	NV015	C3	rubi_COL_02	rubicundus	Cullumanobombus	Colombia	high	NV015	rubicundus
+snod_v5	NV016__43	NV016__43	NV016	C2	hort_COL_02	hortulanus	Cullumanobombus	Colombia	moderate	NV016	hortulanus
+snod_v5	NV018__13_sub	NV018__13_sub	NV018	S. sp024103515	fune_COL_02	funebris	Cullumanobombus	Colombia	high	NV018	funebris
+snod_v5	NV018__21_sub	NV018__21_sub	NV018	C2	fune_COL_03	funebris	Cullumanobombus	Colombia	high	NV018	funebris
+snod_v5	NV020__NV020_maxbin.001	NV020__NV020_maxbin.001	NV020	C1	fune_COL_04	funebris	Cullumanobombus	Colombia	high	NV020	funebris
+snod_v5	NV022__NV022_metabat.5	NV022__NV022_metabat.5	NV022	C2	rubi_COL_03	rubicundus	Cullumanobombus	Colombia	high	NV022	rubicundus
+snod_v5	NV029__1	NV029__1	NV029	C2	rubi_COL_04	rubicundus	Cullumanobombus	Colombia	high	NV029	rubicundus
+snod_v5	NV032__17_sub	NV032__17_sub	NV032	C2	robu_COL_01	robustus	Cullumanobombus	Colombia	high	NV032	robustus
+snod_v5	NV033__14	NV033__14	NV033	C1	robu_COL_02	robustus	Cullumanobombus	Colombia	high	NV033	robustus
+snod_v5	NV034__NV034_maxbin.003	NV034__NV034_maxbin.003	NV034	C2	robu_COL_03	robustus	Cullumanobombus	Colombia	high	NV034	robustus
+snod_v5	NV034__NV034_maxbin.005	NV034__NV034_maxbin.005	NV034	C1	robu_COL_04	robustus	Cullumanobombus	Colombia	high	NV034	robustus
+snod_v5	NV036__75	NV036__75	NV036	S. alvi_D	atra_COL_02	atratus	Thoracobombus	Colombia	high	NV036	atratus
+snod_v5	NV048__NV048_metabat.2	NV048__NV048_metabat.2	NV048	C4	atra_COL_07	atratus	Thoracobombus	Colombia	revised_molecular	NV048	atratus
+snod_v5	NV057__NV057_metabat.2	NV057__NV057_metabat.2	NV057	C4	atra_COL_03	atratus	Thoracobombus	Colombia	high	NV057	atratus
+snod_v5	NV057__NV057_metabat.5	NV057__NV057_metabat.5	NV057	S. alvi_D	atra_COL_04	atratus	Thoracobombus	Colombia	high	NV057	atratus
+snod_v5	NV059__NV059_metabat.2	NV059__NV059_metabat.2	NV059	C4	atra_COL_05	atratus	Thoracobombus	Colombia	high	NV059	atratus
+snod_v5	NV059__NV059_metabat.4	NV059__NV059_metabat.4	NV059	C3	atra_COL_06	atratus	Thoracobombus	Colombia	high	NV059	atratus
+gilli_v3	202006130802__50	202006130802__50	202006130802	G. apicola_C	pens_US_01	pensylvanicus	Thoracobombus	US	high	202006130802	pensylvanicus
+gilli_v3	202006140655__202006140655_metabat.2	202006140655__202006140655_metabat.2	202006140655	G. apicola_C	pens_US_02	pensylvanicus	Thoracobombus	US	high	202006140655	pensylvanicus
+gilli_v3	202006141241__56	202006141241__56	202006141241	G. apicola_H	neva_US_01	nevadensis	Bombias	US	moderate	202006141241	nevadensis
+gilli_v3	202006141411__19	202006141411__19	202006141411	G-C1	neva_US_02	nevadensis	Bombias	US	moderate	202006141411	nevadensis
+gilli_v3	202006160733__202006160733_metabat.4	202006160733__202006160733_metabat.4	202006160733	G. apicola_C	pens_US_05	pensylvanicus	Thoracobombus	US	high	202006160733	pensylvanicus
+gilli_v3	202006170638__0	202006170638__0	202006170638	G. apicola_A	morr_US_01	morrisoni	Cullumanobombus	US	high	202006170638	morrisoni
+gilli_v3	202006170641__202006170641_metabat.1	202006170641__202006170641_metabat.1	202006170641	G. apicola_A	morr_US_02	morrisoni	Cullumanobombus	US	high	202006170641	morrisoni
+gilli_v3	202006181715__202006181715_metabat.1	202006181715__202006181715_metabat.1	202006181715	G. apicola_M	morr_US_04	morrisoni	Cullumanobombus	US	high	202006181715	morrisoni
+gilli_v3	202006191451__39	202006191451__39	202006191451	G. apicola_C	ferv_US_03	fervidus	Thoracobombus	US	high	202006191451	fervidus
+gilli_v3	202006191520__202006191520_metabat.1	202006191520__202006191520_metabat.1	202006191520	G. apicola_C	ferv_US_04	fervidus	Thoracobombus	US	high	202006191520	fervidus
+gilli_v3	202006231018__202006231018_metabat.2	202006231018__202006231018_metabat.2	202006231018	G-C1	ferv_US_07	fervidus	Thoracobombus	US	high	202006231018	fervidus
+gilli_v3	202006240912__14	202006240912__14	202006240912	G. apicola_C	ferv_US_05	fervidus	Thoracobombus	US	high	202006240912	fervidus
+gilli_v3	202006260754__12	202006260754__12	202006260754	G. apicola_A	morr_US_03	morrisoni	Cullumanobombus	US	high	202006260754	morrisoni
+gilli_v3	202008061632__65	202008061632__65	202008061632	G. apicola_C	ferv_US_01	fervidus	Thoracobombus	US	high	202008061632	fervidus
+gilli_v3	202008061638__202008061638_metabat.1_sub	202008061638__202008061638_metabat.1_sub	202008061638	G. apicola_C	ferv_US_02	fervidus	Thoracobombus	US	high	202008061638	fervidus
+gilli_v3	202008071537__202008071537_metabat.1	202008071537__202008071537_metabat.1	202008071537	G. bombi	hunt_US_01	huntii	Pyrobombus	US	moderate	202008071537	huntii
+gilli_v3	202008071556__202008071556_metabat.1	202008071556__202008071556_metabat.1	202008071556	G. apicola_C	ferv_US_06	fervidus	Thoracobombus	US	high	202008071556	fervidus
+gilli_v3	202008210912__202008210912_metabat.4_sub	202008210912__202008210912_metabat.4_sub	202008210912	G-C1	sono_US_01	sonorus	Thoracobombus	US	high	202008210912	sonorus
+gilli_v3	202008210916__69	202008210916__69	202008210916	G. apicola_C	sono_US_05	sonorus	Thoracobombus	US	high	202008210916	sonorus
+gilli_v3	202008210927__202008210927_metabat.1	202008210927__202008210927_metabat.1	202008210927	G. apicola_C	sono_US_03	sonorus	Thoracobombus	US	high	202008210927	sonorus
+gilli_v3	202008241711__58	202008241711__58	202008241711	G. apicola_C	sono_US_02	sonorus	Thoracobombus	US	high	202008241711	sonorus
+gilli_v3	202008280737__202008280737_metabat.5	202008280737__202008280737_metabat.5	202008280737	G. apicola_C	sono_US_06	sonorus	Thoracobombus	US	high	202008280737	sonorus
+gilli_v3	202008280744__202008280744_metabat.5	202008280744__202008280744_metabat.5	202008280744	G. apicola_C	sono_US_04	sonorus	Thoracobombus	US	high	202008280744	sonorus
+gilli_v3	202009160713__41	202009160713__41	202009160713	G-C1	pens_US_03	pensylvanicus	Thoracobombus	US	high	202009160713	pensylvanicus
+gilli_v3	202009160718__202009160718_metabat.5_sub	202009160718__202009160718_metabat.5_sub	202009160718	G. apicola_C	pens_US_04	pensylvanicus	Thoracobombus	US	high	202009160718	pensylvanicus
+gilli_v3	202205261050G__202205261050G_metabat.1	202205261050G__202205261050G_metabat.1	202205261050G	G. bombi	vosn_US_01	vosnesenskii	Pyrobombus	US	high	202205261050G	vosnesenskii
+gilli_v3	202206071041G__202206071041G_metabat.2_sub	202206071041G__202206071041G_metabat.2_sub	202206071041G	G. bombi	vosn_US_03	vosnesenskii	Pyrobombus	US	high	202206071041G	vosnesenskii
+gilli_v3	202207201102G__202207201102G_metabat.4	202207201102G__202207201102G_metabat.4	202207201102G	G. bombi	vosn_US_02	vosnesenskii	Pyrobombus	US	high	202207201102G	vosnesenskii
+gilli_v3	NV002__NV002_metabat.4	NV002__NV002_metabat.4	NV002	G-C2	rubi_COL_01	rubicundus	Cullumanobombus	Colombia	high	NV002	rubicundus
+gilli_v3	NV006__NV006_metabat.1	NV006__NV006_metabat.1	NV006	G-C3	fune_COL_02	funebris	Cullumanobombus	Colombia	high	NV006	funebris
+gilli_v3	NV008__NV008_metabat.1_sub	NV008__NV008_metabat.1_sub	NV008	G. apicola_C	atra_COL_01	atratus	Thoracobombus	Colombia	high	NV008	atratus
+gilli_v3	NV009__NV009_metabat.2	NV009__NV009_metabat.2	NV009	G. apicola_M	hort_COL_01	hortulanus	Cullumanobombus	Colombia	moderate	NV009	hortulanus
+gilli_v3	NV016__NV016_metabat.3	NV016__NV016_metabat.3	NV016	G. apicola_M	hort_COL_02	hortulanus	Cullumanobombus	Colombia	moderate	NV016	hortulanus
+gilli_v3	NV018__NV018_metabat.1	NV018__NV018_metabat.1	NV018	G. apicola_M	fune_COL_01	funebris	Cullumanobombus	Colombia	high	NV018	funebris
+gilli_v3	NV036__41	NV036__41	NV036	G. apicola_C	atra_COL_02	atratus	Thoracobombus	Colombia	high	NV036	atratus

@@ -114,6 +114,12 @@ mag_tips <- tibble(label = tree_rooted$tip.label) %>%
   mutate(n = row_number(),
          tip_code = paste0(sp_short, "_", ct_short, "_", sprintf("%02d", n))) %>%
   ungroup() %>%
+  # Codes already fixed in the annotation table win (keeps NV048 = atra_COL_07 after
+  # its re-identification on 2026-11-30 instead of renumbering the other atratus MAGs).
+  left_join(read.delim("../00_metadata/mag_tree_annotation.tsv", stringsAsFactors = FALSE) %>%
+              filter(tree == "snod_v5", label_in_plot != "") %>% distinct(mag_id, fixed_code = label_in_plot),
+            by = c("label" = "mag_id")) %>%
+  mutate(tip_code = coalesce(fixed_code, tip_code)) %>% select(-fixed_code) %>%
   left_join(annot %>% select(tip_label_in_tree, ani_cluster),
             by = c("label" = "tip_label_in_tree")) %>%
   mutate(ani_cluster = coalesce(ani_cluster, "NA"),
