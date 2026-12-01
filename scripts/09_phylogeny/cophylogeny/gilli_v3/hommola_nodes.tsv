@@ -1,0 +1,12 @@
+node	n_mags	n_hosts	r	p	sig_strict	sig_p05	hosts	clusters	subgenera
+36	35	11	0.45797343874037144	0.001	FALSE	TRUE	atratus, fervidus, funebris, hortulanus, huntii, morrisoni, nevadensis, pensylvanicus, rubicundus, sonorus, vosnesenskii	G. apicola_C, G-C1, G. apicola_M, G. bombi, G. apicola_A, G-C2, G-C3, G. apicola_H	Bombias, Cullumanobombus, Pyrobombus, Thoracobombus
+37	30	10	0.8477106833293271	0.001	TRUE	TRUE	atratus, fervidus, funebris, hortulanus, huntii, morrisoni, nevadensis, pensylvanicus, sonorus, vosnesenskii	G. apicola_C, G. apicola_M, G. bombi, G. apicola_A, G-C3, G. apicola_H	Bombias, Cullumanobombus, Pyrobombus, Thoracobombus
+38	27	10	0.9246104503572768	0.001	TRUE	TRUE	atratus, fervidus, funebris, hortulanus, huntii, morrisoni, nevadensis, pensylvanicus, sonorus, vosnesenskii	G. apicola_C, G. apicola_M, G. bombi, G-C3, G. apicola_H	Bombias, Cullumanobombus, Pyrobombus, Thoracobombus
+39	17	4	0.45266997312233126	0.001	FALSE	TRUE	atratus, fervidus, pensylvanicus, sonorus	G. apicola_C	Thoracobombus
+40	15	3	0.1630310846249296	0.062	FALSE	FALSE	fervidus, pensylvanicus, sonorus	G. apicola_C	Thoracobombus
+41	14	3	0.21301543185829286	0.044	FALSE	TRUE	fervidus, pensylvanicus, sonorus	G. apicola_C	Thoracobombus
+42	13	3	0.3058962817392269	0.019	FALSE	TRUE	fervidus, pensylvanicus, sonorus	G. apicola_C	Thoracobombus
+43	11	3	0.2715714976966789	0.032	FALSE	TRUE	fervidus, pensylvanicus, sonorus	G. apicola_C	Thoracobombus
+55	10	6	0.6804177202271405	0.002	FALSE	TRUE	funebris, hortulanus, huntii, morrisoni, nevadensis, vosnesenskii	G. apicola_M, G. bombi, G-C3, G. apicola_H	Bombias, Cullumanobombus, Pyrobombus
+56	9	5	0.6275591412778393	0.024	FALSE	TRUE	funebris, hortulanus, huntii, morrisoni, vosnesenskii	G. apicola_M, G. bombi, G-C3	Cullumanobombus, Pyrobombus
+46	8	3	0.17132290607148998	0.157	FALSE	FALSE	fervidus, pensylvanicus, sonorus	G. apicola_C	Thoracobombus

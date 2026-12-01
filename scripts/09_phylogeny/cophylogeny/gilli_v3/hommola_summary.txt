@@ -1,0 +1,5 @@
+Gilliamella (gilli_v3): 35 MAGs, 11 host species, 11 nodes tested
+observed significant nodes (R > 0.75 & p < 0.01): 2  (p < 0.05 only: 9)
+second-order null (host labels shuffled 100 times): mean 0.03, max 2 significant nodes  (p < 0.05: mean 6.90)
+observed / expected = 66.7 ; empirical P(null >= observed) = 0.020
+

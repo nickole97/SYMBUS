@@ -1,0 +1,15 @@
+node	n_mags	n_hosts	r	p	sig_strict	sig_p05	hosts	clusters	subgenera
+53	52	11	0.3517168730966892	0.001	FALSE	TRUE	atratus, fervidus, funebris, hortulanus, huntii, nevadensis, pensylvanicus, robustus, rubicundus, sonorus, vosnesenskii	S. alvi_D, S. communis, C2, C1, C4, C3, S. alvi_C, S. sp024103515	Bombias, Cullumanobombus, Pyrobombus, Thoracobombus
+54	41	10	0.3931109877948008	0.003	FALSE	TRUE	atratus, fervidus, funebris, huntii, nevadensis, pensylvanicus, robustus, rubicundus, sonorus, vosnesenskii	S. alvi_D, S. communis, C1, C3, S. alvi_C, S. sp024103515	Bombias, Cullumanobombus, Pyrobombus, Thoracobombus
+55	38	9	0.631832132323407	0.001	FALSE	TRUE	atratus, fervidus, funebris, huntii, nevadensis, pensylvanicus, robustus, sonorus, vosnesenskii	S. alvi_D, S. communis, C1, S. alvi_C	Bombias, Cullumanobombus, Pyrobombus, Thoracobombus
+56	22	4	0.5240520869183392	0.001	FALSE	TRUE	atratus, fervidus, pensylvanicus, sonorus	S. alvi_D	Thoracobombus
+57	19	3	0.3575166044946846	0.003	FALSE	TRUE	fervidus, pensylvanicus, sonorus	S. alvi_D	Thoracobombus
+58	18	3	0.4902258421976311	0.001	FALSE	TRUE	fervidus, pensylvanicus, sonorus	S. alvi_D	Thoracobombus
+59	17	3	0.4621772954034351	0.001	FALSE	TRUE	fervidus, pensylvanicus, sonorus	S. alvi_D	Thoracobombus
+77	16	7	0.7333295929127202	0.001	FALSE	TRUE	fervidus, funebris, huntii, nevadensis, robustus, sonorus, vosnesenskii	S. communis, C1, S. alvi_C	Bombias, Cullumanobombus, Pyrobombus, Thoracobombus
+78	15	6	0.7815487806859787	0.001	TRUE	TRUE	fervidus, funebris, huntii, robustus, sonorus, vosnesenskii	S. communis, C1	Cullumanobombus, Pyrobombus, Thoracobombus
+60	14	3	0.2946561449811524	0.009	FALSE	TRUE	fervidus, pensylvanicus, sonorus	S. alvi_D	Thoracobombus
+61	13	3	0.23321039249270414	0.035	FALSE	TRUE	fervidus, pensylvanicus, sonorus	S. alvi_D	Thoracobombus
+79	11	4	0.8766012063032624	0.001	TRUE	TRUE	fervidus, huntii, sonorus, vosnesenskii	S. communis	Pyrobombus, Thoracobombus
+94	11	5	0.6478422530681203	0.001	FALSE	TRUE	atratus, funebris, hortulanus, robustus, rubicundus	C2, C4	Cullumanobombus, Thoracobombus
+95	8	4	-0.017966268894628417	0.536	FALSE	FALSE	funebris, hortulanus, robustus, rubicundus	C2	Cullumanobombus
