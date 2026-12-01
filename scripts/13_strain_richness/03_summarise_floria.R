@@ -40,4 +40,19 @@ p2 <- ggplot(pd %>% filter(genus %in% c("Snodgrassella","Gilliamella","Schmidhem
   labs(title = "Strain richness by host subgenus (Williams 2008) and country", x = NULL, y = "Estimated strains per sample", colour = NULL) +
   theme_bw(base_size = 10) + theme(axis.text.x = element_text(angle = 35, hjust = 1), legend.position = "bottom")
 ggsave("~/Desktop/Ch2/New/committee_figures/floria/strain_richness_by_subgenus.png", p2, width = 11, height = 7, dpi = 200)
+# p3: proportion of samples carrying 1 / 2 / >=3 strains, per bacterial species and country (slide version)
+pd3 <- pd %>% mutate(cls = factor(ifelse(strains >= 3, "≥3", as.character(strains)), levels = c("1", "2", "≥3"))) %>%
+  count(genus, species, country, cls) %>% group_by(species, country) %>% mutate(n_tot = sum(n), prop = n / n_tot) %>% ungroup()
+lab3 <- pd3 %>% distinct(species, country, n_tot)
+p3 <- ggplot(pd3, aes(x = species, y = prop, fill = cls)) +
+  geom_col(width = 0.75, colour = "grey30", linewidth = 0.2) +
+  geom_text(data = lab3, aes(x = species, y = 1.02, label = paste0("n=", n_tot)), inherit.aes = FALSE, hjust = 0, size = 3) +
+  coord_flip(clip = "off") + facet_wrap(~ country) +
+  scale_y_continuous(labels = scales::percent, breaks = c(0, .5, 1), expand = expansion(mult = c(0, 0.18))) +
+  scale_fill_manual(values = c("1" = "grey85", "2" = "#E69F00", "≥3" = "#B2182B"), drop = FALSE) +
+  labs(title = "How many strains of each symbiont does a bee carry?",
+       subtitle = "Share of samples with 1, 2 or ≥3 strains (Floria, HAPQ ≥ 15); one bar = one bacterial species, one sample = one bee",
+       x = NULL, y = "Samples", fill = "Strains per bee") +
+  theme_bw(base_size = 11) + theme(legend.position = "bottom", panel.grid.major.y = element_blank())
+ggsave("~/Desktop/Ch2/New/committee_figures/floria/strain_richness_stacked.png", p3, width = 10, height = 6, dpi = 200)
 cat("figures written\n")
