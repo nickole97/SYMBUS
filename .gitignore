@@ -46,3 +46,4 @@ __pycache__/
 # Gilliamella v2 keeps its tree under 06_iqtree: track the treefile, not the plots
 **/06_iqtree/*.png
 **/06_iqtree/*.pdf
+scripts/09_phylogeny/cophylogeny/*_run*.log

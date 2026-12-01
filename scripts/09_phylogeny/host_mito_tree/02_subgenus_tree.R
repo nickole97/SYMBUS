@@ -98,12 +98,14 @@ if (file.exists(f07)) {
   cat("\nClades in 2007 not in OURS:\n");     for (x in only_07)   if (length(x) < Ntip(ours)) cat("  {", paste(x, collapse = ", "), "}\n")
   co <- cophylo(ours, t07p, rotate = TRUE)
   pdf("01_rooted/tanglegram_vs_Cameron2007.pdf", width = 10, height = 8)
-  plot(co, link.type = "curved", link.lwd = 2, link.col = make.transparent("#0072B2", 0.5), fsize = 0.8)
-  title(sprintf("Our mitogenome tree (left) vs Cameron, Hines & Williams 2007 (right)  ·  RF = %d / %d splits", rf_raw, 2 * (Ntip(ours) - 3)), cex.main = 0.9)
+  plot(co, link.type = "curved", link.lwd = 2, link.col = make.transparent("#0072B2", 0.5), fsize = 0.8,
+       mar = c(0.5, 0.5, 3, 0.5))
+  title(sprintf("Our mitogenome tree (left) vs Cameron, Hines & Williams 2007 (right)  ·  RF = %d / %d splits", rf_raw, 2 * (Ntip(ours) - 3)), cex.main = 0.9, line = 1)
   dev.off()
   png("01_rooted/tanglegram_vs_Cameron2007.png", width = 2000, height = 1600, res = 200)
-  plot(co, link.type = "curved", link.lwd = 2, link.col = make.transparent("#0072B2", 0.5), fsize = 0.8)
-  title(sprintf("Our mitogenome tree (left) vs Cameron, Hines & Williams 2007 (right)  ·  RF = %d / %d splits", rf_raw, 2 * (Ntip(ours) - 3)), cex.main = 0.9)
+  plot(co, link.type = "curved", link.lwd = 2, link.col = make.transparent("#0072B2", 0.5), fsize = 0.8,
+       mar = c(0.5, 0.5, 3, 0.5))
+  title(sprintf("Our mitogenome tree (left) vs Cameron, Hines & Williams 2007 (right)  ·  RF = %d / %d splits", rf_raw, 2 * (Ntip(ours) - 3)), cex.main = 0.9, line = 1)
   dev.off()
 } else message("2007 tree not found; skipping comparison")
 message("done")

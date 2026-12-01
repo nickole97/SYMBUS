@@ -1,0 +1,7 @@
+sample_id	species_old	species_new	subgenus_new	evidence	status
+NV048	robustus	atratus	Thoracobombus	mitogenome tree (sister NV057, UFboot 100); Snod+Gilli strains cluster with atratus; COI barcode 100% B. atratus MH221876	applied_to_metadata_2026-11-30
+202006140954	huntii	centralis	Pyrobombus	mitogenome tree: <=0.004 from 202006191514 (COI 100% B. centralis HQ929817), 0.18 from other huntii	provisional_pending_morphology
+202006191514	huntii	centralis	Pyrobombus	COI barcode 100% B. centralis HQ929817/KR898388; next species flavifrons 98.3%	provisional_pending_morphology
+202006191500	mixtus	centralis	Pyrobombus	mitogenome tree: 0.0001 from 202006191514 (COI 100% B. centralis)	provisional_pending_morphology
+202008071531	flavifrons_flavifrons	centralis	Pyrobombus	COI barcode 99.7% B. centralis HQ929817; 0.045 from Moab/Truckee flavifrons	provisional_pending_morphology
+202008071558	flavifrons_flavifrons	centralis	Pyrobombus	mitogenome tree: 0.001 from 202008071531 (COI 99.7% B. centralis)	provisional_pending_morphology
