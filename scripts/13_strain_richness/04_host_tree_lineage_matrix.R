@@ -54,7 +54,8 @@ cell_pal <- floria_cell_pal(GENUS)   # genus signature colour: Snod salmon/red, 
 m <- ggplot(grid, aes(x = lineage, y = sample)) +
   geom_tile(aes(fill = cell), colour = "grey80", linewidth = 0.3) +
   geom_point(data = filter(grid, own), shape = 16, size = 1.6, colour = "black") +
-  scale_fill_manual(values = cell_pal, name = "Floria result", drop = FALSE) +
+  scale_fill_manual(values = cell_pal, name = "Floria result", drop = FALSE,
+                    guide = guide_legend(override.aes = list(fill = unname(cell_pal)))) +   # keeps the key coloured even when a level has no data (Gilli: no 2-strain bee)
   labs(x = NULL, y = NULL, caption = "Floria: haplotype phasing on the inStrain BAMs; a count is reported only when >= 80 % of the genome phased and mean error <= 0.005.") +
   theme_minimal(base_size = 10) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 9, face = "italic"), axis.text.y = element_blank(),
