@@ -51,7 +51,7 @@ one_tree <- function(treefile, tree_name, outgroups, title, subtitle, out_png, h
     scale_shape_manual(values = c("Lineage (collapsed)" = 24, "Single MAG" = 21, "Reference genome" = 22, "Outgroup" = 25), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), name = "MAGs") +
     labs(title = title, subtitle = subtitle) +
-    theme_tree2() + theme(legend.position = "bottom") +
+    theme_tree2() + theme(legend.position = "bottom") + xlab("branch length ^0.35 (display transform; original units = aa substitutions per site)") +
     xlim(0, max(node.depth.edgelength(t2)) * 2.3)
   ggsave(out_png, p, width = 13, height = h, dpi = 200)
   ggsave(sub("\\.png$", ".pdf", out_png), p, width = 13, height = h)

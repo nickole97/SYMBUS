@@ -150,7 +150,7 @@ p_rect <- ggtree(tree_sc, linewidth = 0.35) %<+% all_tips +
   geom_nodelab(size = 2, hjust = 1.2, color = "grey40") +
 
   geom_treescale(x = 0, y = -1, fontsize = 3, linesize = 0.5,
-                 label = "aa subs/site") +
+                 label = "aa subs/site ^0.35") +
 
   scale_fill_manual(values = full_pal, name = "Host species / group",
                     na.value = "grey70") +
@@ -168,7 +168,7 @@ p_rect <- ggtree(tree_sc, linewidth = 0.35) %<+% all_tips +
   labs(title    = expression(italic("Snodgrassella") ~ "phylogeny v5 (rooted)"),
        subtitle = subtitle_txt) +
 
-  theme_tree2(legend.position = "right") +
+  theme_tree2(legend.position = "right") + xlab("branch length ^0.35 (display transform; original units = aa substitutions per site)") +
   xlim(0, max(node.depth.edgelength(tree_sc)) * 1.65)
 
 # ── Plot: circular ────────────────────────────────────────────────────────────
