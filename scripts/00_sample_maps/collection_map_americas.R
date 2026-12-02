@@ -43,7 +43,7 @@ p <- ggplot() +
   geom_arc_bar(data = slices, aes(x0 = X, y0 = Y, r0 = 0, r = r, start = start, end = end, fill = subgenus), colour = "grey20", linewidth = 0.25) +
   geom_text_repel(data = labs_df, aes(x = X, y = Y, label = lab), size = 3.2, fontface = "bold", min.segment.length = 0, segment.colour = "grey50",
                   box.padding = 0.5, point.padding = 0.8, max.overlaps = 30, seed = 3, force = 2) +
-  scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", breaks = c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias"))   # same order as the host tree +
+  scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", breaks = c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias")) +   # legend in the same order as the host tree
   coord_sf(xlim = c(bb["xmin"], bb["xmax"]), ylim = c(bb["ymin"], bb["ymax"]), expand = FALSE) +
   labs(title = "Where the bees come from",
        subtitle = sprintf("%d bumblebees, %d collecting areas, 2 countries. Pie area = number of samples (sqrt scale), slices = host subgenus.\nLabels = samples per US state / Colombian department.", nrow(md), nrow(sites)),
