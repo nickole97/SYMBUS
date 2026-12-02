@@ -38,11 +38,13 @@ grid <- expand_grid(sample = samples, lineage = lin_order) %>%
 # ── host tree pruned to the tested bees ──
 t2 <- drop.tip(tr, setdiff(tr$tip.label, samples))
 td <- tibble(label = t2$tip.label) %>% left_join(md, by = c("label" = "sample_id")) %>%
-  mutate(lab = paste0(species, "  ", label))
+  mutate(lab = paste0("<i>", species, "</i>  ", label))
 source("../09_phylogeny/00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
-p <- ggtree(t2, linewidth = 0.4) %<+% td +
+source("../09_phylogeny/00_metadata/label_helpers.R")
+p0 <- ggtree(t2, linewidth = 0.4) %<+% td
+p <- p0 +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 2.4) +
-  geom_tiplab(aes(label = lab), size = 2.6, offset = 0.012, fontface = "italic") +
+  tiplab_md(p0, "lab", offset = 0.012, size = 2.6) +
   scale_colour_manual(values = pal, name = "Host subgenus") + scale_shape_manual(values = c(Colombia = 16, US = 17), name = "Country") +
   labs(title = bquote("One strain per" ~ italic(.(GENUS)) ~ "species per bee, several" ~ italic(.(GENUS)) ~ "species per bee"),
        subtitle = sprintf("Left: host mitogenome tree (13 mt CDS, rooted on Euglossa) pruned to the %d bees with >= 1 %s genome at >= 5x coverage.\nRight: Floria strain count per bee x lineage; black dot = a MAG of that lineage was assembled from this bee.",
@@ -59,9 +61,10 @@ m <- ggplot(grid, aes(x = lineage, y = sample)) +
             aes(fill = cell), width = 0, height = 0) +
   geom_point(data = filter(grid, own), shape = 16, size = 1.6, colour = "black") +
   scale_fill_manual(values = cell_pal, name = "Floria result", drop = FALSE) +
+  scale_x_discrete(labels = axis_sp) +
   labs(x = NULL, y = NULL, caption = "Floria: haplotype phasing on the inStrain BAMs; a count is reported only when >= 80 % of the genome phased and mean error <= 0.005.") +
   theme_minimal(base_size = 10) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 9, face = "italic"), axis.text.y = element_blank(),
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 9), axis.text.y = element_blank(),
         panel.grid = element_blank(), legend.position = "right")
 pp <- m %>% insert_left(p, width = 2.2)
 out <- sprintf("../../../New/committee_figures/floria/host_tree_%s_lineage_matrix", tolower(GENUS))

@@ -12,6 +12,7 @@ tr_s <- read.tree("01_rooted/host_tree_bombus_species.nwk")   # one tip per spec
 sp_md <- md %>% group_by(species) %>% summarise(subgenus = first(subgenus), n_samples = n(),
                                                 countries = paste(sort(unique(country)), collapse = "+"), .groups = "drop")
 source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
+source("../00_metadata/label_helpers.R")
 
 # ── (a) collapse each subgenus to its MRCA; keep one representative tip, terminal edge = clade stem ──
 sub_of <- setNames(sp_md$subgenus, sp_md$species)
@@ -39,16 +40,17 @@ for (sg in names(rep_tip)) {
 tr_c$tip.label <- names(rep_tip)[match(tr_c$tip.label, rep_tip)]
 write.tree(tr_c, "01_rooted/host_tree_subgenera.nwk")
 tc <- tibble(label = tr_c$tip.label) %>% left_join(ci, by = c("label" = "subgenus")) %>%
-  mutate(lab = sprintf("%s  ·  %d spp · %d samples\n%s", label, n_species, n_samples, species_list))
-pa <- ggtree(tr_c, linewidth = 0.6) %<+% tc +
+  mutate(lab = sprintf("%s · %d spp · %d samples<br><i>%s</i>", label, n_species, n_samples, species_list))
+pa0 <- ggtree(tr_c, linewidth = 0.6) %<+% tc
+pa <- pa0 +
   geom_tippoint(aes(fill = label, size = n_species), shape = 21, colour = "grey20", stroke = 0.4) +
-  geom_tiplab(aes(label = lab), size = 3, offset = 0.012, lineheight = 0.9) +
+  tiplab_md(pa0, "lab", offset = 0.012, size = 3) +
   geom_nodelab(size = 2.6, hjust = 1.3, colour = "grey40") +
   scale_fill_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species") +
   geom_treescale(fontsize = 2.5, linesize = 0.4, x = 0, y = 0.4) +
-  labs(title = "How the sampled Bombus subgenera relate (host mitogenome tree, subgenera collapsed)",
-       subtitle = "13 mt CDS, IQ-TREE 3, rooted on Euglossa; circle = subgenus MRCA (size = n species), numbers = UFboot of the nodes joining subgenera") +
-  theme_tree2() + theme(legend.position = "bottom") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_c)) * 2.6)
+  labs(title = "How the sampled <i>Bombus</i> subgenera relate (host mitogenome tree, subgenera collapsed)",
+       subtitle = "13 mt CDS, IQ-TREE 3, rooted on <i>Euglossa</i>; circle = subgenus MRCA (size = n species), numbers = UFboot of the nodes joining subgenera") +
+  theme_tree2() + theme(legend.position = "bottom", plot.subtitle = element_markdown(), plot.title = element_markdown()) + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_c)) * 2.6)
 ggsave("01_rooted/host_tree_subgenera.png", pa, width = 10, height = 5, dpi = 200)
 ggsave("01_rooted/host_tree_subgenera.pdf", pa, width = 10, height = 5)
 
@@ -89,20 +91,20 @@ colon <- c(Cullumanobombus = "reached South America ~10 Ma, via Mexico (Williams
            Thoracobombus   = "reached South America ~3 Ma, via the Isthmus of Panama (Williams et al. 2022)")
 tc2 <- tibble(label = tr_o$tip.label) %>% left_join(ci, by = c("label" = "subgenus")) %>% left_join(cc, by = c("label" = "subgenus")) %>%
   mutate(n_species = case_when(label == "Apis" ~ n_apis, label == "Meliponini" ~ n_meli, label == "Euglossa" ~ 1L, TRUE ~ as.integer(n_species)),
-         lab2 = case_when(label == "Euglossa"  ~ "Euglossa viridissima  ·  outgroup (root)",
-                          label == "Apis"      ~ sprintf("Apis  ·  %d spp  ·  outgroup (clade collapsed)", n_apis),
-                          label == "Meliponini" ~ sprintf("Meliponini (stingless bees)  ·  %d spp  ·  outgroup (clade collapsed)", n_meli),
-                          TRUE ~ sprintf("%s  ·  %d spp  ·  %d samples  (Colombia %d, US %d)\n%s", label, n_species, n_samples, n_CO, n_US, species_list)),
-         note = ifelse(label %in% names(colon), paste0("→ ", colon[label]), ""))
-pa2 <- ggtree(tr_o, linewidth = 0.6) %<+% tc2 +
+         note = ifelse(label %in% names(colon), paste0("<br>**→ ", colon[label], "**"), ""),
+         lab2 = case_when(label == "Euglossa"  ~ "<i>Euglossa viridissima</i> · outgroup (root)",
+                          label == "Apis"      ~ sprintf("<i>Apis</i> · %d spp · outgroup (clade collapsed)", n_apis),
+                          label == "Meliponini" ~ sprintf("Meliponini (stingless bees) · %d spp · outgroup (clade collapsed)", n_meli),
+                          TRUE ~ sprintf("%s · %d spp · %d samples (Colombia %d, US %d)<br><i>%s</i>%s", label, n_species, n_samples, n_CO, n_US, species_list, note)))
+pa20 <- ggtree(tr_o, linewidth = 0.6) %<+% tc2
+pa2 <- pa20 +
   geom_tippoint(aes(fill = label, size = n_species), shape = 21, colour = "grey20", stroke = 0.4) +
-  geom_tiplab(aes(label = lab2), size = 3, offset = 0.012, lineheight = 0.9) +
-  geom_tiplab(aes(label = note), size = 3, offset = 0.012, vjust = 2.6, colour = "black", fontface = "bold") +
+  tiplab_md(pa20, "lab2", offset = 0.012, size = 3) +
   geom_nodelab(aes(label = ifelse(label %in% c("Root", ""), "", label)), size = 2.6, hjust = 1.3, vjust = -0.4, colour = "grey40") +
   scale_fill_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species in clade", breaks = c(1, 5, 10, 15)) +
-  labs(title = "The sampled Bombus subgenera and the two colonizations of South America",
-       subtitle = sprintf("Host mitogenome tree (13 mt CDS, IQ-TREE 3) rooted on Euglossa; Apis (%d spp) and Meliponini (%d spp) collapsed to their stems,\nBombus subgenera collapsed to their MRCA. Circle size = species in the clade; numbers = UFboot.\nColonization ages from Williams et al. 2022 (Syst. Biodivers.), not from this tree; Pyrobombus, Bombias and Psithyrus were sampled only in the US.", n_apis, n_meli)) +
-  theme_tree2() + theme(legend.position = "bottom", plot.title.position = "plot") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_o)) * 2.2)
+  labs(title = "The sampled <i>Bombus</i> subgenera and the two colonizations of South America",
+       subtitle = sprintf("Host mitogenome tree (13 mt CDS, IQ-TREE 3) rooted on <i>Euglossa</i>; <i>Apis</i> (%d spp) and Meliponini (%d spp) collapsed to their stems,<br><i>Bombus</i> subgenera collapsed to their MRCA. Circle size = species in the clade; numbers = UFboot.<br>Colonization ages from Williams et al. 2022 (Syst. Biodivers.), not from this tree; Pyrobombus, Bombias and Psithyrus were sampled only in the US.", n_apis, n_meli)) +
+  theme_tree2() + theme(legend.position = "bottom", plot.title.position = "plot", plot.subtitle = element_markdown(lineheight = 1.2), plot.title = element_markdown()) + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_o)) * 2.2)
 ggsave("01_rooted/host_tree_subgenera_colonizations.png", pa2, width = 12, height = 6.5, dpi = 200)
 ggsave("01_rooted/host_tree_subgenera_colonizations.pdf", pa2, width = 12, height = 6.5)
 

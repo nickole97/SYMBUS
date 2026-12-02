@@ -27,12 +27,14 @@ write_tsv(mono, "03_reid_preview/species_monophyly_after_reid.tsv")
 
 # ── sample-level tree, re-ID tips flagged ────────────────────────────────────
 source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
+source("../00_metadata/label_helpers.R")
 tb <- tibble(label = tr_b$tip.label) %>% left_join(md, by = c("label" = "sample_id")) %>%
-  mutate(lab = ifelse(reid, sprintf("%s  %s   (was %s)", species, label, species_old), paste0(species, "  ", label)))
-p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +
+  mutate(lab = ifelse(reid, sprintf("**<i>%s</i>  %s   (was <i>%s</i>)**", species, label, species_old), sprintf("<i>%s</i>  %s", species, label)),
+         txtcol = ifelse(reid, "#D55E00", "black"))
+p10 <- ggtree(tr_b, linewidth = 0.3) %<+% tb
+p1 <- p10 +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 1.8) +
-  geom_tiplab(aes(label = ifelse(reid, "", lab)), size = 1.9, offset = 0.006, colour = "black") +
-  geom_tiplab(aes(label = ifelse(reid, lab, "")), size = 1.9, offset = 0.006, colour = "#D55E00", fontface = "bold") +
+  tiplab_md(p10, "lab", offset = 0.006, size = 1.9, colour_col = "txtcol") +
   scale_colour_manual(values = pal) + scale_shape_manual(values = c(Colombia = 16, US = 17)) +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "PROVISIONAL: host tree with COI-barcode re-identifications applied (labels only)",

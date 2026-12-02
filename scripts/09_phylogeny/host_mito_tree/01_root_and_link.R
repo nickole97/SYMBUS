@@ -63,11 +63,13 @@ cat("\nMAGs whose sample is not in the host tree:\n"); print(annot %>% filter(is
 
 # ── 6. plots ──────────────────────────────────────────────────────────────────
 source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
+source("../00_metadata/label_helpers.R")
 tb <- tibble(label = tr_b$tip.label) %>% left_join(md, by = c("label" = "sample_id")) %>%
-  mutate(lab = paste0(species, "  ", label, ifelse(id_certainty == "revised_molecular", "  (re-ID)", "")))
-p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +
+  mutate(lab = paste0("<i>", species, "</i>  ", label, ifelse(id_certainty == "revised_molecular", "  (re-ID)", "")))
+p10 <- ggtree(tr_b, linewidth = 0.3) %<+% tb
+p1 <- p10 +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 1.8) +
-  geom_tiplab(aes(label = lab), size = 1.9, offset = 0.006) +
+  tiplab_md(p10, "lab", offset = 0.006, size = 1.9) +
   geom_nodelab(aes(label = ifelse(!is.na(as.numeric(label)) & as.numeric(label) < 95, label, "")),
                size = 1.6, hjust = 1.2, colour = "grey40") +
   scale_colour_manual(values = pal) + scale_shape_manual(values = c(Colombia = 16, US = 17)) +

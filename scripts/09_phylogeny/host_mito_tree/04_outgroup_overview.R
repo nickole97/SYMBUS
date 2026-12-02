@@ -46,10 +46,15 @@ tr2$tip.label <- lab$label[match(tr2$tip.label, lab$tip)]
 write.tree(tr2, "01_rooted/host_tree_overview_outgroups.nwk")
 
 source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
-td <- lab %>% select(label, subgenus, kind, country)
-p <- ggtree(tr2, linewidth = 0.5) %<+% td +
+source("../00_metadata/label_helpers.R")
+td <- lab %>% select(label, subgenus, kind, country) %>%
+  mutate(md = case_when(kind == "Bombus" ~ sprintf("<i>%s</i>", label),
+                        kind == "outgroup" ~ sub("^(Euglossa viridissima)", "<i>\\1</i>", label),
+                        TRUE ~ sprintf("**%s**", sub("^Apis", "<i>Apis</i>", label))))
+p0 <- ggtree(tr2, linewidth = 0.5) %<+% td
+p <- p0 +
   geom_tippoint(aes(colour = subgenus, shape = kind), size = 3) +
-  geom_tiplab(aes(label = label, fontface = ifelse(kind == "Bombus", "italic", "bold")), size = 3, offset = 0.014) +
+  tiplab_md(p0, "md", offset = 0.014, size = 3) +
   geom_nodelab(aes(label = ifelse(!is.na(suppressWarnings(as.numeric(label))) & as.numeric(label) < 100, label, "")),
                size = 2.4, hjust = 1.3, colour = "grey40") +
   scale_colour_manual(values = pal, breaks = names(pal)[1:5], name = "Bombus subgenus") +

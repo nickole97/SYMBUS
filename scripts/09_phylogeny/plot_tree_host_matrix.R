@@ -15,7 +15,9 @@ subgenus_of <- subgenus_of[!duplicated(names(subgenus_of))]
 abbr <- c(Colombia = "CO", US = "US")
 grp_order <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias", "Bombus s. str.", "Apis", "Meliponini", "other")
 source("00_metadata/subgenus_palette.R"); grp_pal <- SUBGENUS_PAL
+source("00_metadata/label_helpers.R")
 
+ital_sp_lines <- function(txt) gsub("\\b([SG]\\. [a-z][A-Za-z0-9_]*)", "<i>\\1</i>", txt, perl = TRUE)
 host_group <- function(h) {
   sp <- sub("^Bombus ", "", h)
   case_when(grepl("^Apis", h) ~ "Apis", h == "Stingless bee" ~ "Meliponini",
@@ -48,10 +50,11 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
            origin  = case_when(ani_cluster %in% deep ~ "Colombian, deep", ani_cluster %in% nested ~ "Colombian, nested",
                                is_mag ~ "known species / US lineages", ani_cluster == "outgroup" ~ "outgroup", TRUE ~ "reference"),
            type    = case_when(!is.na(rep_of) ~ "lineage (collapsed)", is_mag ~ "single MAG", ani_cluster == "outgroup" ~ "outgroup", TRUE ~ "reference genome"),
-           text    = case_when(!is.na(rep_of) ~ sprintf("%s  (%d MAGs)", rep_of, n_mags),
-                               is_mag ~ sprintf("%s  [%s]", label_in_plot, ani_cluster),
-                               TRUE ~ sprintf("%s  [%s]", lineage, host_species))) %>%
-    transmute(label = tip_label_in_tree, lineage, n_mags, origin, type, text, bold = !is.na(rep_of))
+           text    = case_when(!is.na(rep_of) ~ sprintf("**%s (%d MAGs)**", ital_sp(rep_of), n_mags),
+                               is_mag ~ sprintf("%s [%s]", label_in_plot, ital_sp(ani_cluster)),
+                               TRUE ~ sprintf("%s [%s]", ital_sp(lineage), ital_sp(host_species))),
+           txtcol  = ifelse(is_mag, "black", "grey45")) %>%
+    transmute(label = tip_label_in_tree, lineage, n_mags, origin, type, text, txtcol, bold = !is.na(rep_of))
   # ── host matrix: for collapsed tips count all MAGs of the lineage ──
   mat <- bind_rows(
     a %>% filter(is_mag, ani_cluster %in% rep_of) %>% transmute(row = names(rep_of)[match(ani_cluster, rep_of)], host, country),
@@ -67,16 +70,16 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   t2$node.label  <- sapply(t2$node.label, function(x) { u <- suppressWarnings(as.numeric(sub(".*/", "", x))); if (!is.na(u) && u >= 70) as.character(round(u)) else "" })
   # lineage origin in greyscale (ordered: deep > nested > known) so that colour belongs to the host panel only
   origin_pal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
-  p <- ggtree(t2, linewidth = 0.45) %<+% d +
+  p0 <- ggtree(t2, linewidth = 0.45) %<+% d
+  p <- p0 +
     geom_nodelab(size = 2.2, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
-    geom_tiplab(aes(label = text, fontface = ifelse(bold, "bold", "plain"), colour = origin), size = 3, offset = 0.12, show.legend = FALSE) +
-    scale_colour_manual(values = c("Colombian, deep" = "black", "Colombian, nested" = "grey30", "known species / US lineages" = "grey30", reference = "grey45", outgroup = "grey45")) +
+    tiplab_md(p0, "text", offset = 0.12, size = 3, colour_col = "txtcol") +
     scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
-    labs(title = title, subtitle = subtitle) +
-    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_text(size = 9.5, lineheight = 1.05)) +
+    labs(title = title, subtitle = gsub("\n", "<br>", ital_sp_lines(subtitle))) +
+    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 9.5, lineheight = 1.15)) +
     xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 1.9)
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
@@ -90,10 +93,10 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     scale_colour_manual(values = grp_pal, name = "Host group") +
     scale_shape_manual(values = c(Colombia = 16, US = 17, Reference = 15), name = "Country") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), name = "MAGs") +
-    scale_x_discrete(labels = function(x) sub("^Bombus ", "B. ", x)) +
+    scale_x_discrete(labels = function(x) axis_sp(sub("^Bombus ", "B. ", x))) +
     labs(x = NULL, y = NULL, caption = "Matrix: number of MAGs of each lineage (row) recovered from each host (column); reference genomes show the host they were isolated from.") +
     theme_minimal(base_size = 10) +
-    theme(axis.text.x = element_text(angle = 50, hjust = 1, face = "italic", size = 8), axis.text.y = element_blank(),
+    theme(axis.text.x = element_text(angle = 50, hjust = 1, size = 8), axis.text.y = element_blank(),
           panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "grey92"), legend.position = "right")
   # subgenus strip above the columns
   strip <- mat %>% distinct(host, group) %>% mutate(x = as.integer(host)) %>% group_by(group) %>% summarise(xmin = min(x) - 0.5, xmax = max(x) + 0.5, .groups = "drop")
@@ -109,22 +112,22 @@ one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_
     expression(italic("Snodgrassella") ~ "lineages and their hosts"),
     paste0("Core-genome tree v5 (533 genes, 62 taxa); lineages with >= 2 MAGs collapsed to one triangle.\n",
            "Tip shade = lineage origin (our classification):\n",
-           "  BLACK  Colombian, deep: only Colombian MAGs, below the FastANI floor (< ~78 %) to every known\n",
-           "              species -> C2 + C4, the deepest split of the genus.\n",
-           "  GREY   Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
-           "              -> C1 (90 % ANI to S. communis), C3 (with S. sp024103515).\n",
-           "  WHITE  known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
-           "              the US or both countries -> S. alvi_D, S. communis, S. alvi_C."),
+           "**BLACK** Colombian, deep: only Colombian MAGs, below the FastANI floor (< ~78 %) to every known\n",
+           "species -> C2 + C4, the deepest split of the genus.\n",
+           "**GREY** Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
+           "-> C1 (90 % ANI to S. communis), C3 (with S. sp024103515).\n",
+           "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
+           "the US or both countries -> S. alvi_D, S. communis, S. alvi_C."),
     "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5)
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
     deep = c("G-C2"), nested = c("G-C3"),
     expression(italic("Gilliamella") ~ "lineages and their hosts"),
     paste0("Core-genome tree v3 (959 genes, 57 taxa); lineages with >= 2 MAGs collapsed to one triangle.\n",
            "Tip shade = lineage origin (our classification):\n",
-           "  BLACK  Colombian, deep: only Colombian MAGs, no close relative among known species\n",
-           "              -> G-C2 (87 % ANI to G-C1).\n",
-           "  GREY   Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
-           "              -> G-C3 (94.6 % ANI to G. bombi, at the species boundary).\n",
-           "  WHITE  known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
-           "              the US or both countries -> G. apicola_C, G-C1, G. bombi, ..."),
+           "**BLACK** Colombian, deep: only Colombian MAGs, no close relative among known species\n",
+           "-> G-C2 (87 % ANI to G-C1).\n",
+           "**GREY** Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
+           "-> G-C3 (94.6 % ANI to G. bombi, at the species boundary).\n",
+           "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
+           "the US or both countries -> G. apicola_C, G-C1, G. bombi, ..."),
     "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5)
