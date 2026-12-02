@@ -3,20 +3,19 @@
 # distance tracks phylogenetic distance: Pyrobombus = purples/pinks, Cullumanobombus
 # (incl. Separatobombus) = reds/oranges/yellows, Thoracobombus (incl. Fervidobombus) =
 # teal/blue-greens, Psithyrus (insularis) = green, Bombias (nevadensis) = grey.
-# Subgenus hexes chosen by Nickole (Dec 2026, aesthetic pastel set).
 # Outgroups and reference-genome hosts get neutral/dark colours that do not collide.
 # Usage: source("<path>/00_metadata/subgenus_palette.R")  ->  SUBGENUS_PAL, bee_species_pal()
-SUBGENUS_PAL <- c(
-  Pyrobombus        = "#ae9fdc",   # between flavifrons #4D218C and bifarius_nearcticus #DA65AA
-  Cullumanobombus   = "#D1758E",   # funebris; sits between rubicundus red and robustus yellow
-  Thoracobombus     = "#84c1ed",   # between pensylvanicus #00A59E, atratus #007FB1, sonorus #006674
-  Psithyrus         = "#9bd36f",   # insularis green
-  Bombias           = "#B3B3B3",   # nevadensis grey
-  "Bombus s. str."  = "#2F4F8F",   # reference genomes only (terrestris, occidentalis)
-  Apis              = "#7A5230",   # outgroup / reference hosts
-  Meliponini        = "#3C3C3C",   # outgroup / reference hosts
-  Euglossa          = "black",     # root
-  outgroup          = "black", collapsed = "grey40", other = "grey55")
+SUBGENUS_PAL <- c(               # Okabe-Ito re-assigned to the colour families of the species palette (Nickole, 2026-12-02)
+  Pyrobombus        = "#CC79A7",   # reddish purple  (species: purples/pinks)
+  Cullumanobombus   = "#E69F00",   # amber           (species: reds/oranges/yellows)
+  Thoracobombus     = "#0072B2",   # blue            (species: teal/blue-greens)
+  Psithyrus         = "#009E73",   # bluish green    (insularis)
+  Bombias           = "#999999",   # grey            (nevadensis)
+  "Bombus s. str."  = "#56B4E9",   # reference genomes only (terrestris, occidentalis)
+  Apis              = "black",     # outgroups / reference hosts: all black, not a story element
+  Meliponini        = "black",
+  Euglossa          = "black",
+  outgroup          = "black", collapsed = "black", other = "grey55")
 bee_species_pal <- function(path = "~/Desktop/Ch2/paleta_abejorros.csv") {
   x <- read.csv(path, stringsAsFactors = FALSE); setNames(x$color_hex, x$especie)
 }
