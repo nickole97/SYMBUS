@@ -20,3 +20,12 @@ SUBGENUS_PAL <- c(
 bee_species_pal <- function(path = "~/Desktop/Ch2/paleta_abejorros.csv") {
   x <- read.csv(path, stringsAsFactors = FALSE); setNames(x$color_hex, x$especie)
 }
+
+# ── bacterial genus signature colours (Nickole): Snodgrassella = salmon red, Gilliamella = blue ──
+GENUS_PAL <- c(Snodgrassella = "#F0917A", Gilliamella = "#5B8DB8")
+# Floria result cells per genus: 2 strains = dark shade, 1 strain = the genus colour
+floria_cell_pal <- function(genus) {
+  dark <- c(Snodgrassella = "#B2182B", Gilliamella = "#1F4E79")[genus]
+  c("2 strains" = unname(dark), "1 strain" = unname(GENUS_PAL[genus]),
+    "detected, not phased" = "#CFCFCF", "not tested (cov < 5x)" = "white")
+}

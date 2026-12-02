@@ -50,7 +50,7 @@ p <- ggtree(t2, linewidth = 0.4) %<+% td +
   theme_tree2() + theme(legend.position = "left", plot.title.position = "plot") +
   xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(t2)) * 1.9)
 
-cell_pal <- c("2 strains" = "#B2182B", "1 strain" = "#5B8DB8", "detected, not phased" = "#CFCFCF", "not tested (cov < 5x)" = "white")
+cell_pal <- floria_cell_pal(GENUS)   # genus signature colour: Snod salmon/red, Gilli blue; dark = 2 strains
 m <- ggplot(grid, aes(x = lineage, y = sample)) +
   geom_tile(aes(fill = cell), colour = "grey80", linewidth = 0.3) +
   geom_point(data = filter(grid, own), shape = 16, size = 1.6, colour = "black") +
