@@ -110,7 +110,7 @@ summary_txt <- sprintf(paste0(
 cat("\n", summary_txt); writeLines(summary_txt, file.path(outdir, "hommola_summary.txt"))
 
 # ── figures ────────────────────────────────────────────────────────────────────
-pal_sg <- c(Pyrobombus = "#0072B2", Thoracobombus = "#D55E00", Cullumanobombus = "#009E73", Bombias = "#CC79A7", Psithyrus = "#999999")
+source("../00_metadata/subgenus_palette.R"); pal_sg <- SUBGENUS_PAL
 tipdf <- tibble(label = tr_m$tip.label) %>% left_join(links, by = c("label" = "mag_id")) %>%
   mutate(lab = sprintf("%s  [%s]", label_in_plot, ani_cluster))
 nodedf <- obs %>% transmute(node, r, p, sig_strict, lab = sprintf("R=%.2f\np=%.3f", r, p))

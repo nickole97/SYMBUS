@@ -14,8 +14,7 @@ subgenus_of <- c(setNames(trimws(md$subgenus), trimws(md$species_id)), pascuorum
 subgenus_of <- subgenus_of[!duplicated(names(subgenus_of))]
 abbr <- c(Colombia = "CO", US = "US")
 grp_order <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias", "Bombus s. str.", "Apis", "Meliponini", "other")
-grp_pal <- c(Pyrobombus = "#0072B2", Cullumanobombus = "#009E73", Thoracobombus = "#D55E00", Bombias = "#CC79A7",
-             "Bombus s. str." = "#56B4E9", Apis = "#E8A823", Meliponini = "#E84646", other = "grey55")
+source("00_metadata/subgenus_palette.R"); grp_pal <- SUBGENUS_PAL
 
 host_group <- function(h) {
   sp <- sub("^Bombus ", "", h)

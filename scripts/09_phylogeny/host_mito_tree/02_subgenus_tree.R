@@ -11,8 +11,7 @@ md  <- read_csv("../../11_cazyme_analysis/bombus_sample_metadata_2026.csv", show
 tr_s <- read.tree("01_rooted/host_tree_bombus_species.nwk")   # one tip per species, rooted on Euglossa (dropped)
 sp_md <- md %>% group_by(species) %>% summarise(subgenus = first(subgenus), n_samples = n(),
                                                 countries = paste(sort(unique(country)), collapse = "+"), .groups = "drop")
-pal <- c(Pyrobombus = "#0072B2", Thoracobombus = "#D55E00", Cullumanobombus = "#009E73",
-         Bombias = "#CC79A7", Psithyrus = "#999999")
+source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
 
 # ── (a) collapse each subgenus to its MRCA; keep one representative tip, terminal edge = clade stem ──
 sub_of <- setNames(sp_md$subgenus, sp_md$species)
@@ -42,36 +41,70 @@ write.tree(tr_c, "01_rooted/host_tree_subgenera.nwk")
 tc <- tibble(label = tr_c$tip.label) %>% left_join(ci, by = c("label" = "subgenus")) %>%
   mutate(lab = sprintf("%s  ·  %d spp · %d samples\n%s", label, n_species, n_samples, species_list))
 pa <- ggtree(tr_c, linewidth = 0.6) %<+% tc +
-  geom_tippoint(aes(colour = label, size = n_species), shape = 17) +
+  geom_tippoint(aes(fill = label, size = n_species), shape = 21, colour = "grey20", stroke = 0.4) +
   geom_tiplab(aes(label = lab), size = 3, offset = 0.012, lineheight = 0.9) +
   geom_nodelab(size = 2.6, hjust = 1.3, colour = "grey40") +
-  scale_colour_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species") +
+  scale_fill_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species") +
   geom_treescale(fontsize = 2.5, linesize = 0.4, x = 0, y = 0.4) +
   labs(title = "How the sampled Bombus subgenera relate (host mitogenome tree, subgenera collapsed)",
-       subtitle = "13 mt CDS, IQ-TREE 3, rooted on Euglossa; triangle = subgenus MRCA, numbers = UFboot of the nodes joining subgenera") +
+       subtitle = "13 mt CDS, IQ-TREE 3, rooted on Euglossa; circle = subgenus MRCA (size = n species), numbers = UFboot of the nodes joining subgenera") +
   theme_tree2() + theme(legend.position = "bottom") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_c)) * 2.6)
 ggsave("01_rooted/host_tree_subgenera.png", pa, width = 10, height = 5, dpi = 200)
 ggsave("01_rooted/host_tree_subgenera.pdf", pa, width = 10, height = 5)
 
-# ── (a2) same tree, annotated with the two colonizations of South America (dates from
-#        Williams et al. 2022, Syst. Biodivers.; our tree is not dated) and samples per country ──
+# ── (a2) same collapse on the FULL rooted tree: Euglossa kept as the root tip, Apis and
+#        Meliponini collapsed to their stems, Bombus subgenera collapsed as in (a); the two
+#        colonizations of South America annotated (dates from Williams et al. 2022, Syst.
+#        Biodivers.; our tree is not dated) with samples per country ──
+collapse_clade <- function(tr, clade_tips, new_label) {   # clade -> one tip, terminal edge = clade stem
+  if (length(clade_tips) == 1) { tr$tip.label[tr$tip.label == clade_tips] <- new_label; return(tr) }
+  node <- getMRCA(tr, clade_tips)
+  desc <- tr$tip.label[phangorn::Descendants(tr, node, "tips")[[1]]]
+  stopifnot(setequal(desc, clade_tips))                                   # must be monophyletic
+  stem <- tr$edge.length[tr$edge[, 2] == node]
+  tr2 <- drop.tip(tr, setdiff(clade_tips, clade_tips[1]))
+  tr2$edge.length[tr2$edge[, 2] == which(tr2$tip.label == clade_tips[1])] <- stem
+  tr2$tip.label[tr2$tip.label == clade_tips[1]] <- new_label
+  tr2
+}
+tr_all <- read.tree("01_rooted/host_tree_rooted_all.nwk")                 # 133 tips, rooted on Euglossa
+tips_all <- read_tsv("01_rooted/host_tree_tip_table.tsv", show_col_types = FALSE) %>%
+  mutate(sample_id = as.character(sample_id),
+         group = case_when(is_sample ~ "Bombus", grepl("^Apis_", tip) ~ "Apis", grepl("^Euglossa_", tip) ~ "Euglossa", TRUE ~ "Meliponini"))
+rep_sp <- read_tsv("01_rooted/host_tree_species_representatives.tsv", show_col_types = FALSE) %>%
+  mutate(representative_sample = as.character(representative_sample))
+n_apis <- sum(tips_all$group == "Apis"); n_meli <- sum(tips_all$group == "Meliponini")
+tr_o <- collapse_clade(tr_all, tips_all$tip[tips_all$group == "Apis"], "Apis")
+tr_o <- collapse_clade(tr_o, tips_all$tip[tips_all$group == "Meliponini"], "Meliponini")
+tr_o <- collapse_clade(tr_o, tips_all$tip[tips_all$group == "Euglossa"], "Euglossa")
+keep_b <- tips_all$tip[tips_all$is_sample & tips_all$sample_id %in% rep_sp$representative_sample]   # one sample per species
+tr_o <- drop.tip(tr_o, setdiff(tips_all$tip[tips_all$is_sample], keep_b))
+sid <- tips_all$sample_id[match(tr_o$tip.label, tips_all$tip)]
+is_b <- !is.na(sid)
+tr_o$tip.label[is_b] <- rep_sp$species[match(sid[is_b], rep_sp$representative_sample)]
+for (sg in unique(sp_md$subgenus)) tr_o <- collapse_clade(tr_o, sp_md$species[sp_md$subgenus == sg], sg)
+write.tree(tr_o, "01_rooted/host_tree_subgenera_outgroups.nwk")
 cc <- md %>% group_by(subgenus) %>% summarise(n_CO = sum(country == "Colombia"), n_US = sum(country == "US"), .groups = "drop")
 colon <- c(Cullumanobombus = "reached South America ~10 Ma, via Mexico (Williams et al. 2022)",
            Thoracobombus   = "reached South America ~3 Ma, via the Isthmus of Panama (Williams et al. 2022)")
-tc2 <- tc %>% left_join(cc, by = c("label" = "subgenus")) %>%
-  mutate(lab2 = sprintf("%s  ·  %d spp  ·  %d samples  (Colombia %d, US %d)\n%s", label, n_species, n_samples, n_CO, n_US, species_list),
-         note = ifelse(label %in% names(colon), paste0("\u2192 ", colon[label]), ""))
-pa2 <- ggtree(tr_c, linewidth = 0.6) %<+% tc2 +
-  geom_tippoint(aes(colour = label, size = n_species), shape = 17) +
+tc2 <- tibble(label = tr_o$tip.label) %>% left_join(ci, by = c("label" = "subgenus")) %>% left_join(cc, by = c("label" = "subgenus")) %>%
+  mutate(n_species = case_when(label == "Apis" ~ n_apis, label == "Meliponini" ~ n_meli, label == "Euglossa" ~ 1L, TRUE ~ as.integer(n_species)),
+         lab2 = case_when(label == "Euglossa"  ~ "Euglossa viridissima  ·  outgroup (root)",
+                          label == "Apis"      ~ sprintf("Apis  ·  %d spp  ·  outgroup (clade collapsed)", n_apis),
+                          label == "Meliponini" ~ sprintf("Meliponini (stingless bees)  ·  %d spp  ·  outgroup (clade collapsed)", n_meli),
+                          TRUE ~ sprintf("%s  ·  %d spp  ·  %d samples  (Colombia %d, US %d)\n%s", label, n_species, n_samples, n_CO, n_US, species_list)),
+         note = ifelse(label %in% names(colon), paste0("→ ", colon[label]), ""))
+pa2 <- ggtree(tr_o, linewidth = 0.6) %<+% tc2 +
+  geom_tippoint(aes(fill = label, size = n_species), shape = 21, colour = "grey20", stroke = 0.4) +
   geom_tiplab(aes(label = lab2), size = 3, offset = 0.012, lineheight = 0.9) +
-  geom_tiplab(aes(label = note), size = 3, offset = 0.012, vjust = 2.6, colour = "#B2182B", fontface = "bold") +
-  geom_nodelab(size = 2.6, hjust = 1.3, colour = "grey40") +
-  scale_colour_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species") +
+  geom_tiplab(aes(label = note), size = 3, offset = 0.012, vjust = 2.6, colour = "black", fontface = "bold") +
+  geom_nodelab(aes(label = ifelse(label %in% c("Root", ""), "", label)), size = 2.6, hjust = 1.3, vjust = -0.4, colour = "grey40") +
+  scale_fill_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species in clade", breaks = c(1, 5, 10, 15)) +
   labs(title = "The sampled Bombus subgenera and the two colonizations of South America",
-       subtitle = "Host mitogenome tree (13 mt CDS, IQ-TREE 3, rooted on Euglossa), subgenera collapsed; UFboot at the nodes joining subgenera.\nColonization ages from Williams et al. 2022 (Syst. Biodivers.), not from this tree; Pyrobombus, Bombias and Psithyrus were sampled only in the US.") +
-  theme_tree2() + theme(legend.position = "bottom") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_c)) * 2.6)
-ggsave("01_rooted/host_tree_subgenera_colonizations.png", pa2, width = 11, height = 5.5, dpi = 200)
-ggsave("01_rooted/host_tree_subgenera_colonizations.pdf", pa2, width = 11, height = 5.5)
+       subtitle = sprintf("Host mitogenome tree (13 mt CDS, IQ-TREE 3) rooted on Euglossa; Apis (%d spp) and Meliponini (%d spp) collapsed to their stems,\nBombus subgenera collapsed to their MRCA. Circle size = species in the clade; numbers = UFboot.\nColonization ages from Williams et al. 2022 (Syst. Biodivers.), not from this tree; Pyrobombus, Bombias and Psithyrus were sampled only in the US.", n_apis, n_meli)) +
+  theme_tree2() + theme(legend.position = "bottom", plot.title.position = "plot") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_o)) * 2.2)
+ggsave("01_rooted/host_tree_subgenera_colonizations.png", pa2, width = 12, height = 6.5, dpi = 200)
+ggsave("01_rooted/host_tree_subgenera_colonizations.pdf", pa2, width = 12, height = 6.5)
 
 # ── (b) mean patristic distance between subgenera ──
 D <- cophenetic(tr_s)

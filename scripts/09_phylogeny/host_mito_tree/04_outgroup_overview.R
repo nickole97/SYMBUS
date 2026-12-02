@@ -45,8 +45,7 @@ lab <- tibble(tip = tr2$tip.label) %>% left_join(grp %>% select(tip, sample_id),
 tr2$tip.label <- lab$label[match(tr2$tip.label, lab$tip)]
 write.tree(tr2, "01_rooted/host_tree_overview_outgroups.nwk")
 
-pal <- c(Pyrobombus = "#0072B2", Thoracobombus = "#D55E00", Cullumanobombus = "#009E73",
-         Bombias = "#CC79A7", Psithyrus = "#999999", collapsed = "grey40", outgroup = "black")
+source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
 td <- lab %>% select(label, subgenus, kind, country)
 p <- ggtree(tr2, linewidth = 0.5) %<+% td +
   geom_tippoint(aes(colour = subgenus, shape = kind), size = 3) +

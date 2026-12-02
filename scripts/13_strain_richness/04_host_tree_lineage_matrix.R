@@ -39,7 +39,7 @@ grid <- expand_grid(sample = samples, lineage = lin_order) %>%
 t2 <- drop.tip(tr, setdiff(tr$tip.label, samples))
 td <- tibble(label = t2$tip.label) %>% left_join(md, by = c("label" = "sample_id")) %>%
   mutate(lab = paste0(species, "  ", label))
-pal <- c(Pyrobombus = "#0072B2", Thoracobombus = "#D55E00", Cullumanobombus = "#009E73", Bombias = "#CC79A7", Psithyrus = "#999999")
+source("../09_phylogeny/00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
 p <- ggtree(t2, linewidth = 0.4) %<+% td +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 2.4) +
   geom_tiplab(aes(label = lab), size = 2.6, offset = 0.012, fontface = "italic") +
@@ -50,7 +50,7 @@ p <- ggtree(t2, linewidth = 0.4) %<+% td +
   theme_tree2() + theme(legend.position = "left", plot.title.position = "plot") +
   xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(t2)) * 1.9)
 
-cell_pal <- c("2 strains" = "#D55E00", "1 strain" = "#5B8DB8", "detected, not phased" = "#CFCFCF", "not tested (cov < 5x)" = "white")
+cell_pal <- c("2 strains" = "#B2182B", "1 strain" = "#5B8DB8", "detected, not phased" = "#CFCFCF", "not tested (cov < 5x)" = "white")
 m <- ggplot(grid, aes(x = lineage, y = sample)) +
   geom_tile(aes(fill = cell), colour = "grey80", linewidth = 0.3) +
   geom_point(data = filter(grid, own), shape = 16, size = 1.6, colour = "black") +

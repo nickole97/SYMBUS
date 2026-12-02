@@ -62,8 +62,7 @@ print(annot %>% group_by(tree) %>% summarise(n_mags = n(), with_sample_tip = sum
 cat("\nMAGs whose sample is not in the host tree:\n"); print(annot %>% filter(is.na(host_tip_sample)) %>% select(tree, mag_id, sample_id, species))
 
 # ── 6. plots ──────────────────────────────────────────────────────────────────
-pal <- c(Pyrobombus = "#0072B2", Thoracobombus = "#D55E00", Cullumanobombus = "#009E73",
-         Bombias = "#CC79A7", Psithyrus = "#999999")
+source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
 tb <- tibble(label = tr_b$tip.label) %>% left_join(md, by = c("label" = "sample_id")) %>%
   mutate(lab = paste0(species, "  ", label, ifelse(id_certainty == "revised_molecular", "  (re-ID)", "")))
 p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +

@@ -26,8 +26,7 @@ cat("Species not monophyletic after provisional re-ID:\n"); print(mono %>% filte
 write_tsv(mono, "03_reid_preview/species_monophyly_after_reid.tsv")
 
 # ── sample-level tree, re-ID tips flagged ────────────────────────────────────
-pal <- c(Pyrobombus = "#0072B2", Thoracobombus = "#D55E00", Cullumanobombus = "#009E73",
-         Bombias = "#CC79A7", Psithyrus = "#999999")
+source("../00_metadata/subgenus_palette.R"); pal <- SUBGENUS_PAL
 tb <- tibble(label = tr_b$tip.label) %>% left_join(md, by = c("label" = "sample_id")) %>%
   mutate(lab = ifelse(reid, sprintf("%s  %s   (was %s)", species, label, species_old), paste0(species, "  ", label)))
 p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +

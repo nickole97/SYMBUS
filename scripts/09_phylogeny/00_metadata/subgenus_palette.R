@@ -1,0 +1,21 @@
+# subgenus_palette.R — ONE place for the host-subgenus colours used in every tree / matrix.
+# Derived from the per-species palette ~/Desktop/Ch2/paleta_abejorros.csv, where colour
+# distance tracks phylogenetic distance: Pyrobombus = purples/pinks, Cullumanobombus
+# (incl. Separatobombus) = reds/oranges/yellows, Thoracobombus (incl. Fervidobombus) =
+# teal/blue-greens, Psithyrus (insularis) = green, Bombias (nevadensis) = grey.
+# Outgroups and reference-genome hosts get neutral/dark colours that do not collide.
+# Usage: source("<path>/00_metadata/subgenus_palette.R")  ->  SUBGENUS_PAL, bee_species_pal()
+SUBGENUS_PAL <- c(
+  Pyrobombus        = "#7B3AA3",   # between flavifrons #4D218C and bifarius_nearcticus #DA65AA
+  Cullumanobombus   = "#D36800",   # funebris; sits between rubicundus red and robustus yellow
+  Thoracobombus     = "#00897F",   # between pensylvanicus #00A59E, atratus #007FB1, sonorus #006674
+  Psithyrus         = "#5DB95A",   # insularis green
+  Bombias           = "#B3B3B3",   # nevadensis grey
+  "Bombus s. str."  = "#79B4E0",   # reference genomes only (terrestris, occidentalis)
+  Apis              = "#7A5230",   # outgroup / reference hosts
+  Meliponini        = "#3C3C3C",   # outgroup / reference hosts
+  Euglossa          = "black",     # root
+  outgroup          = "black", collapsed = "grey40", other = "grey55")
+bee_species_pal <- function(path = "~/Desktop/Ch2/paleta_abejorros.csv") {
+  x <- read.csv(path, stringsAsFactors = FALSE); setNames(x$color_hex, x$especie)
+}
