@@ -3,15 +3,16 @@
 # distance tracks phylogenetic distance: Pyrobombus = purples/pinks, Cullumanobombus
 # (incl. Separatobombus) = reds/oranges/yellows, Thoracobombus (incl. Fervidobombus) =
 # teal/blue-greens, Psithyrus (insularis) = green, Bombias (nevadensis) = grey.
+# Subgenus hexes chosen by Nickole (Dec 2026, aesthetic pastel set).
 # Outgroups and reference-genome hosts get neutral/dark colours that do not collide.
 # Usage: source("<path>/00_metadata/subgenus_palette.R")  ->  SUBGENUS_PAL, bee_species_pal()
 SUBGENUS_PAL <- c(
-  Pyrobombus        = "#7B3AA3",   # between flavifrons #4D218C and bifarius_nearcticus #DA65AA
-  Cullumanobombus   = "#D36800",   # funebris; sits between rubicundus red and robustus yellow
-  Thoracobombus     = "#00897F",   # between pensylvanicus #00A59E, atratus #007FB1, sonorus #006674
-  Psithyrus         = "#5DB95A",   # insularis green
+  Pyrobombus        = "#ae9fdc",   # between flavifrons #4D218C and bifarius_nearcticus #DA65AA
+  Cullumanobombus   = "#D1758E",   # funebris; sits between rubicundus red and robustus yellow
+  Thoracobombus     = "#84c1ed",   # between pensylvanicus #00A59E, atratus #007FB1, sonorus #006674
+  Psithyrus         = "#9bd36f",   # insularis green
   Bombias           = "#B3B3B3",   # nevadensis grey
-  "Bombus s. str."  = "#79B4E0",   # reference genomes only (terrestris, occidentalis)
+  "Bombus s. str."  = "#2F4F8F",   # reference genomes only (terrestris, occidentalis)
   Apis              = "#7A5230",   # outgroup / reference hosts
   Meliponini        = "#3C3C3C",   # outgroup / reference hosts
   Euglossa          = "black",     # root
