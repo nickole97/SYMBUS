@@ -14,11 +14,19 @@ APPROX <- c(Laguna_CA = "33.529818,-117.708409")                   # lat,lon —
 for (a in names(APPROX)) { ll <- as.numeric(strsplit(APPROX[[a]], ",")[[1]]); i <- md$area == a & is.na(md$lat); md$lat[i] <- ll[1]; md$lon[i] <- ll[2] }
 stopifnot(!any(is.na(md$lat)))
 
-# ── sites = areas; centroid of the samples' coordinates ──
-sites <- md %>% group_by(country, area) %>% summarise(lat = mean(lat), lon = mean(lon), n = n(), n_species = n_distinct(species_id),
+# ── sites = areas (centroid of the samples' coordinates); areas closer than MERGE_KM are pooled
+#    into one pie so that pies do not overlap (currently only Truckee_CA + Reno_NV, 41 km apart) ──
+MERGE_KM <- 60
+areas <- md %>% group_by(country, area) %>% summarise(lat = mean(lat), lon = mean(lon), n = n(), n_species = n_distinct(species_id),
                                                        approx = first(area) %in% names(APPROX), .groups = "drop")
-slices <- md %>% count(area, subgenus, name = "n") %>% left_join(sites %>% select(area, lat, lon, n_total = n), by = "area")
-write.table(sites, "collection_sites.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
+dkm <- units::drop_units(st_distance(st_as_sf(areas, coords = c("lon", "lat"), crs = 4326))) / 1e3
+areas$pie <- cutree(hclust(as.dist(dkm), method = "single"), h = MERGE_KM)
+areas <- areas %>% group_by(pie) %>% mutate(pie = paste(sort(area), collapse = " + ")) %>% ungroup()
+sites <- areas %>% group_by(pie) %>% summarise(country = first(country), lat = weighted.mean(lat, n), lon = weighted.mean(lon, n), n = sum(n),
+                                                 areas = n(), .groups = "drop")
+slices <- md %>% left_join(areas %>% select(area, pie), by = "area") %>% count(pie, subgenus, name = "n") %>%
+  left_join(sites %>% select(pie, lat, lon, n_total = n), by = "pie")
+write.table(areas %>% select(-pie, pie), "collection_sites.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
 
 # ── projection: Lambert azimuthal equal-area centred on the sampled region ──
 crs <- "+proj=laea +lat_0=20 +lon_0=-95 +datum=WGS84 +units=m"
@@ -27,18 +35,19 @@ to_xy <- function(d) { p <- st_as_sf(d, coords = c("lon", "lat"), crs = 4326) %>
 sites  <- to_xy(sites); slices <- to_xy(slices)
 # pie radius in metres: sqrt scale, 1 sample ≈ 28 km, 20 samples ≈ 125 km
 rad <- function(n) 28e3 * sqrt(n)
-slices <- slices %>% group_by(area) %>% arrange(subgenus, .by_group = TRUE) %>%
+slices <- slices %>% group_by(pie) %>% arrange(subgenus, .by_group = TRUE) %>%
   mutate(frac = n / n_total, end = 2 * pi * cumsum(frac), start = end - 2 * pi * frac, r = rad(n_total)) %>% ungroup()
 sites <- sites %>% mutate(r = rad(n))
 # labels: one per US state / Colombian department (sum of its areas), placed at the mean of its pies
 state_name <- c(AZ = "Arizona", CA = "California", NV = "Nevada", TX = "Texas", UT = "Utah")
-labs_df <- sites %>% mutate(region = ifelse(country == "US", state_name[sub(".*_", "", area)], area)) %>%
-  group_by(country, region) %>% summarise(X = mean(X), Y = mean(Y), n = sum(n), .groups = "drop") %>%
+areas <- areas %>% mutate(region = ifelse(country == "US", state_name[sub(".*_", "", area)], area)) %>%
+  group_by(pie) %>% mutate(region = paste(unique(region), collapse = " + ")) %>% ungroup() %>%   # a pooled pie spanning two states is labelled with both
+  left_join(sites %>% select(pie, X, Y, r), by = "pie")
+labs_df <- areas %>% group_by(country, region) %>% summarise(X = mean(X), n = sum(n), .groups = "drop") %>%
   mutate(lab = sprintf("%s (%d)", region, n))
 # label placement: above the northernmost pie of the region, or below the southernmost (no repel, so it is reproducible)
 below <- c("Cundinamarca", "Arizona", "California")
-ext <- sites %>% mutate(region = ifelse(country == "US", state_name[sub(".*_", "", area)], area)) %>% group_by(region) %>%
-  summarise(top = max(Y + r), bottom = min(Y - r), .groups = "drop")
+ext <- areas %>% group_by(region) %>% summarise(top = max(Y + r), bottom = min(Y - r), .groups = "drop")
 labs_df <- labs_df %>% left_join(ext, by = "region") %>%
   mutate(Yl = ifelse(region %in% below, bottom - 110e3, top + 110e3), vj = ifelse(region %in% below, 1, 0),
          hj = ifelse(region == "Cundinamarca", 0.85, 0.5))                      # keep Cundinamarca inside the right edge
@@ -52,7 +61,7 @@ p <- ggplot() +
   scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", breaks = c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias")) +   # legend in the same order as the host tree
   coord_sf(xlim = c(bb["xmin"], bb["xmax"]), ylim = c(bb["ymin"], bb["ymax"]), expand = FALSE) +
   labs(title = "Where the bees come from",
-       subtitle = sprintf("%d bumblebees, %d collecting areas, 2 countries. Pie area = number of samples (sqrt scale), slices = host subgenus.\nLabels = samples per US state / Colombian department.", nrow(md), nrow(sites)),
+       subtitle = sprintf("%d bumblebees, %d collecting areas (%d pies; areas < %d km apart pooled), 2 countries. Pie area = number of samples (sqrt scale), slices = host subgenus.\nLabels = samples per US state / Colombian department.", nrow(md), nrow(areas), nrow(sites), MERGE_KM),
        caption = "Lambert azimuthal equal-area projection.",
        x = NULL, y = NULL) +
   theme_minimal(base_size = 11) +
@@ -60,11 +69,11 @@ p <- ggplot() +
         legend.position = c(0.16, 0.42), legend.background = element_rect(fill = "white", colour = "grey80"), plot.title.position = "plot")
 # size key: three reference pies drawn in the legend area
 key <- data.frame(n = c(2, 10, 20)) %>% mutate(r = rad(n), X = bb["xmin"] + 0.10 * (bb["xmax"] - bb["xmin"]),
-                                              Y = bb["ymin"] + c(0.215, 0.165, 0.095) * (bb["ymax"] - bb["ymin"]))
+                                              Y = bb["ymin"] + c(0.205, 0.16, 0.10) * (bb["ymax"] - bb["ymin"]))
 key <- key %>% mutate(X = unname(X), Y = unname(Y))
-box <- c(xmin = unname(key$X[1]) - 300e3, xmax = unname(key$X[1]) + 1100e3, ymin = unname(key$Y[3] - key$r[3]) - 110e3, ymax = unname(key$Y[1] + key$r[1]) + 360e3)
+box <- c(xmin = unname(key$X[1]) - 300e3, xmax = unname(key$X[1]) + 1100e3, ymin = unname(key$Y[3] - key$r[3]) - 90e3, ymax = unname(key$Y[1] + key$r[1]) + 330e3)
 p <- p + annotate("rect", xmin = box["xmin"], xmax = box["xmax"], ymin = box["ymin"], ymax = box["ymax"], fill = "white", colour = "grey80") +
-  geom_circle(data = key, aes(x0 = X, y0 = Y, r = r), fill = "white", colour = "grey30", linewidth = 0.3) +
+  geom_circle(data = key, aes(x0 = X, y0 = Y, r = r), fill = "grey92", colour = "grey30", linewidth = 0.3) +
   geom_text(data = key, aes(x = X + r + 60e3, y = Y, label = paste(n, "samples")), hjust = 0, size = 2.8) +
   annotate("text", x = box["xmin"] + 60e3, y = box["ymax"] - 150e3, label = "Samples per area", hjust = 0, size = 4.2) +
   annotation_north_arrow(location = "tl", which_north = "true", height = unit(1.4, "cm"), width = unit(1.4, "cm"),
@@ -72,4 +81,4 @@ p <- p + annotate("rect", xmin = box["xmin"], xmax = box["xmax"], ymin = box["ym
 out <- "/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/collection_map_americas"
 ggsave(paste0(out, ".png"), p, width = 9, height = 9.5, dpi = 220, bg = "white")
 ggsave(paste0(out, ".pdf"), p, width = 9, height = 9.5, bg = "white")
-message("Saved ", out, ".png  (", nrow(sites), " areas)")
+message("Saved ", out, ".png  (", nrow(areas), " areas, ", nrow(sites), " pies)")
