@@ -1,0 +1,116 @@
+#!/usr/bin/env Rscript
+# plot_tree_host_matrix.R — "story 1" figure: the collapsed genus tree with the Colombian
+# lineages highlighted (deep vs nested) and, aligned to the tips, a host matrix
+# (rows = tree tips, columns = host species grouped by subgenus; point size = n MAGs,
+# colour = host group, shape = country). One figure for Snodgrassella v5, one for
+# Gilliamella v3. Collapse rule = plot_trees_collapsed.R (ANI cluster / GTDB species with
+# >= 2 MAGs and monophyletic -> one tip). Output: 00_metadata/collapsed/<tree>_host_matrix.{png,pdf}
+suppressMessages({ library(ape); library(dplyr); library(tidyr); library(ggtree); library(ggplot2); library(aplot) })
+setwd("/Users/nickolevillabona/Desktop/Ch2/SYMBUS/scripts/09_phylogeny")
+ann <- read.delim("00_metadata/mag_tree_annotation.tsv", stringsAsFactors = FALSE)
+md  <- read.csv("../11_cazyme_analysis/bombus_sample_metadata_2026.csv", stringsAsFactors = FALSE)
+subgenus_of <- c(setNames(trimws(md$subgenus), trimws(md$species_id)), pascuorum = "Thoracobombus", impatiens = "Pyrobombus",
+                 occidentalis = "Bombus s. str.", terrestris = "Bombus s. str.", pratorum = "Pyrobombus")
+subgenus_of <- subgenus_of[!duplicated(names(subgenus_of))]
+abbr <- c(Colombia = "CO", US = "US")
+grp_order <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias", "Bombus s. str.", "Apis", "Meliponini", "other")
+grp_pal <- c(Pyrobombus = "#0072B2", Cullumanobombus = "#009E73", Thoracobombus = "#D55E00", Bombias = "#CC79A7",
+             "Bombus s. str." = "#56B4E9", Apis = "#E8A823", Meliponini = "#E84646", other = "grey55")
+
+host_group <- function(h) {
+  sp <- sub("^Bombus ", "", h)
+  case_when(grepl("^Apis", h) ~ "Apis", h == "Stingless bee" ~ "Meliponini",
+            sp %in% names(subgenus_of) ~ unname(subgenus_of[sp]), TRUE ~ "other")
+}
+
+one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h) {
+  t <- root(read.tree(treefile), outgroup = outgroups, resolve.root = TRUE)
+  a <- ann %>% filter(tree == tree_name) %>% distinct(tip_label_in_tree, .keep_all = TRUE)
+  a <- a[match(t$tip.label, a$tip_label_in_tree), ]; stopifnot(!any(is.na(a$tip_label_in_tree)))
+  a$is_mag <- !a$ani_cluster %in% c("reference", "outgroup")
+  a$host   <- ifelse(a$is_mag, paste("Bombus", a$host_species), a$host_species)
+  # ── collapse lineages (same rule as plot_trees_collapsed.R) ──
+  groups <- a %>% filter(is_mag) %>% group_by(ani_cluster) %>% filter(n() >= 2) %>% summarise(tips = list(tip_label_in_tree), n = n(), .groups = "drop")
+  keep_rep <- character(0); drop <- character(0); stem_len <- list()
+  for (i in seq_len(nrow(groups))) {
+    tips <- groups$tips[[i]]
+    if (!is.monophyletic(t, tips)) { message("  not monophyletic, left open: ", groups$ani_cluster[i]); next }
+    m <- getMRCA(t, tips); stem_len[[tips[1]]] <- t$edge.length[t$edge[, 2] == m]
+    keep_rep <- c(keep_rep, tips[1]); drop <- c(drop, tips[-1])
+  }
+  t2 <- drop.tip(t, drop)
+  for (rep in names(stem_len)) t2$edge.length[t2$edge[, 2] == which(t2$tip.label == rep)] <- stem_len[[rep]]
+  rep_of <- setNames(a$ani_cluster[match(keep_rep, a$tip_label_in_tree)], keep_rep)
+  # ── tip table ──
+  d <- a %>% filter(tip_label_in_tree %in% t2$tip.label) %>%
+    mutate(rep_of = unname(rep_of[tip_label_in_tree]),
+           lineage = ifelse(is_mag, ani_cluster, sub(";.*", "", gtdb_classification)),
+           n_mags  = ifelse(!is.na(rep_of), groups$n[match(rep_of, groups$ani_cluster)], ifelse(is_mag, 1, 0)),
+           origin  = case_when(ani_cluster %in% deep ~ "Colombian, deep", ani_cluster %in% nested ~ "Colombian, nested",
+                               is_mag ~ "known species / US lineages", ani_cluster == "outgroup" ~ "outgroup", TRUE ~ "reference"),
+           type    = case_when(!is.na(rep_of) ~ "lineage (collapsed)", is_mag ~ "single MAG", ani_cluster == "outgroup" ~ "outgroup", TRUE ~ "reference genome"),
+           text    = case_when(!is.na(rep_of) ~ sprintf("%s  (%d MAGs)", rep_of, n_mags),
+                               is_mag ~ sprintf("%s  [%s]", label_in_plot, ani_cluster),
+                               TRUE ~ sprintf("%s  [%s]", lineage, host_species))) %>%
+    transmute(label = tip_label_in_tree, lineage, n_mags, origin, type, text, bold = !is.na(rep_of))
+  # ── host matrix: for collapsed tips count all MAGs of the lineage ──
+  mat <- bind_rows(
+    a %>% filter(is_mag, ani_cluster %in% rep_of) %>% transmute(row = names(rep_of)[match(ani_cluster, rep_of)], host, country),
+    a %>% filter(is_mag, !ani_cluster %in% rep_of) %>% transmute(row = tip_label_in_tree, host, country),
+    a %>% filter(!is_mag, tip_label_in_tree %in% t2$tip.label) %>% transmute(row = tip_label_in_tree, host, country = "Reference")) %>%
+    mutate(country = ifelse(country %in% c("Colombia", "US"), country, "Reference")) %>%
+    count(row, host, country, name = "n") %>%
+    mutate(group = factor(host_group(host), grp_order))
+  host_levels <- mat %>% distinct(host, group) %>% arrange(group, host) %>% pull(host)
+  mat$host <- factor(mat$host, host_levels)
+  # ── tree panel ──
+  t2$edge.length <- t2$edge.length^0.35
+  t2$node.label  <- sapply(t2$node.label, function(x) { u <- suppressWarnings(as.numeric(sub(".*/", "", x))); if (!is.na(u) && u >= 70) as.character(round(u)) else "" })
+  origin_pal <- c("Colombian, deep" = "#B2182B", "Colombian, nested" = "#F4A582", "known species / US lineages" = "#4393C3", reference = "grey75", outgroup = "white")
+  p <- ggtree(t2, linewidth = 0.45) %<+% d +
+    geom_nodelab(size = 2.2, hjust = 1.3, colour = "grey45") +
+    geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
+    geom_tiplab(aes(label = text, fontface = ifelse(bold, "bold", "plain"), colour = origin), size = 3, offset = 0.03, show.legend = FALSE) +
+    scale_colour_manual(values = c(origin_pal[1:3], reference = "grey35", outgroup = "grey35")) +
+    scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
+    scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL) +
+    scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
+    labs(title = title, subtitle = subtitle) +
+    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot") +
+    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 1.6)
+  # highlight the deep Colombian clade(s)
+  for (cl in list(deep)) {
+    tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
+    if (length(tips_cl) >= 2) p <- p + geom_hilight(node = getMRCA(t2, tips_cl), fill = "#B2182B", alpha = 0.10, extend = 0.02)
+  }
+  # ── matrix panel ──
+  m <- ggplot(mat, aes(x = host, y = row)) +
+    geom_point(aes(size = n, colour = group, shape = country), stroke = 0.8) +
+    geom_text(aes(label = ifelse(n > 1, n, "")), size = 2.4, colour = "white", fontface = "bold") +
+    scale_colour_manual(values = grp_pal, name = "Host group") +
+    scale_shape_manual(values = c(Colombia = 16, US = 17, Reference = 15), name = "Country") +
+    scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), name = "MAGs") +
+    scale_x_discrete(labels = function(x) sub("^Bombus ", "B. ", x)) +
+    labs(x = NULL, y = NULL, caption = "Matrix: number of MAGs of each lineage (row) recovered from each host (column); reference genomes show the host they were isolated from.") +
+    theme_minimal(base_size = 10) +
+    theme(axis.text.x = element_text(angle = 50, hjust = 1, face = "italic", size = 8), axis.text.y = element_blank(),
+          panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "grey92"), legend.position = "right")
+  # subgenus strip above the columns
+  strip <- mat %>% distinct(host, group) %>% mutate(x = as.integer(host)) %>% group_by(group) %>% summarise(xmin = min(x) - 0.5, xmax = max(x) + 0.5, .groups = "drop")
+  m <- m + annotate("rect", xmin = strip$xmin, xmax = strip$xmax, ymin = -Inf, ymax = Inf, fill = grp_pal[as.character(strip$group)], alpha = 0.07)
+  pp <- m %>% insert_left(p, width = 1.4)
+  ggsave(out_png, pp, width = 16, height = h, dpi = 200)
+  ggsave(sub("\\.png$", ".pdf", out_png), pp, width = 16, height = h)
+  message("Saved ", out_png, "  (", Ntip(t2), " tips; ", length(host_levels), " host columns)")
+}
+
+one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_muelleri", "Rivihabitans_pingtungensis"),
+    deep = c("C2", "C4"), nested = c("C1", "C3"),
+    expression(italic("Snodgrassella") ~ "lineages and their hosts"),
+    "Core-genome tree v5 (533 genes, 62 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineages below the FastANI floor to everything else (C2 + C4, deepest split of the genus).\nOrange = Colombian lineages nested among known species (C1 sister to S. communis, 90 % ANI; C3 with S. sp024103515).",
+    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 7.5)
+one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
+    deep = c("G-C2"), nested = c("G-C3"),
+    expression(italic("Gilliamella") ~ "lineages and their hosts"),
+    "Core-genome tree v3 (959 genes, 57 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineage with no close relative (G-C2, 87 % ANI to G-C1).\nOrange = Colombian lineage at the species boundary with G. bombi (G-C3, 94.6 % ANI).",
+    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 9.5)
