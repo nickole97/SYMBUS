@@ -121,6 +121,7 @@ all_tips <- bind_rows(mag_tips,
 # One row per tip, for the annotation table (00_metadata/mag_tree_annotation.tsv)
 write.table(all_tips %>% select(label, tip_code, ani_cluster, SpeciesID, Country),
             "06_iqtree/gilli_phylo_v3_tip_table.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
+source("../00_metadata/host_legend_layers.R"); all_tips <- add_host_group(all_tips)   # legend split by subgenus
 
 # ── Plot: rectangular ─────────────────────────────────────────────────────────
 n_taxa <- length(tree_rooted$tip.label)
@@ -132,8 +133,7 @@ subtitle_txt <- sprintf("%d core genes · %d taxa (%d MAGs + %d refs + %d outgro
 
 p_rect <- ggtree(tree_sc, linewidth = 0.35) %<+% all_tips +
 
-  geom_tippoint(aes(fill = SpeciesID, shape = Country),
-                size = 3, stroke = 0.4, color = "grey20") +
+  host_fill_layers(all_tips, full_pal) +
 
   geom_tiplab(aes(label = tip_label), size = 2.6, offset = 0.008,
               hjust = 0, repel = TRUE, max.overlaps = Inf) +
@@ -143,9 +143,7 @@ p_rect <- ggtree(tree_sc, linewidth = 0.35) %<+% all_tips +
   geom_treescale(x = 0, y = -1, fontsize = 3, linesize = 0.5,
                  label = "aa subs/site ^0.35") +
 
-  scale_fill_manual(values = full_pal, name = "Host species / group",
-                    na.value = "grey70") +
-  scale_shape_manual(values = country_shapes,
+    scale_shape_manual(values = country_shapes,
                      name   = "Country / type",
                      labels = c(Colombia  = "Colombia (MAG)",
                                 US        = "USA (MAG)",
@@ -153,8 +151,7 @@ p_rect <- ggtree(tree_sc, linewidth = 0.35) %<+% all_tips +
                                 Reference = "Reference genome",
                                 Outgroup  = "Outgroup")) +
 
-  guides(fill  = guide_legend(override.aes = list(shape = 21), ncol = 1),
-         shape = guide_legend(override.aes = list(fill  = "grey50"))) +
+  guides(shape = guide_legend(order = 99, override.aes = list(fill = "grey50"))) +
 
   labs(title    = expression(italic("Gilliamella") ~ "phylogeny v3 (rooted)"),
        subtitle = subtitle_txt) +
@@ -165,14 +162,11 @@ p_rect <- ggtree(tree_sc, linewidth = 0.35) %<+% all_tips +
 # ── Plot: circular ────────────────────────────────────────────────────────────
 p_circ <- ggtree(tree_sc, layout = "circular", linewidth = 0.35) %<+% all_tips +
 
-  geom_tippoint(aes(fill = SpeciesID, shape = Country),
-                size = 3, stroke = 0.4, color = "grey20") +
+  host_fill_layers(all_tips, full_pal) +
 
   geom_tiplab(aes(label = tip_label), size = 2.2, offset = 0.018, align = FALSE) +
 
-  scale_fill_manual(values = full_pal, name = "Host species / group",
-                    na.value = "grey70") +
-  scale_shape_manual(values = country_shapes,
+    scale_shape_manual(values = country_shapes,
                      name   = "Country / type",
                      labels = c(Colombia  = "Colombia (MAG)",
                                 US        = "USA (MAG)",
@@ -180,8 +174,7 @@ p_circ <- ggtree(tree_sc, layout = "circular", linewidth = 0.35) %<+% all_tips +
                                 Reference = "Reference genome",
                                 Outgroup  = "Outgroup")) +
 
-  guides(fill  = guide_legend(override.aes = list(shape = 21), ncol = 1),
-         shape = guide_legend(override.aes = list(fill  = "grey50"))) +
+  guides(shape = guide_legend(order = 99, override.aes = list(fill = "grey50"))) +
 
   labs(title    = expression(italic("Gilliamella") ~ "phylogeny v3 (circular, rooted)"),
        subtitle = subtitle_txt) +
