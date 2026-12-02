@@ -43,7 +43,7 @@ tc <- tibble(label = tr_c$tip.label) %>% left_join(ci, by = c("label" = "subgenu
   mutate(lab = sprintf("%s  ·  %d spp · %d samples\n%s", label, n_species, n_samples, species_list))
 pa <- ggtree(tr_c, linewidth = 0.6) %<+% tc +
   geom_tippoint(aes(colour = label, size = n_species), shape = 17) +
-  geom_tiplab(aes(label = lab), size = 3, offset = 0.004, lineheight = 0.9) +
+  geom_tiplab(aes(label = lab), size = 3, offset = 0.012, lineheight = 0.9) +
   geom_nodelab(size = 2.6, hjust = 1.3, colour = "grey40") +
   scale_colour_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species") +
   geom_treescale(fontsize = 2.5, linesize = 0.4, x = 0, y = 0.4) +

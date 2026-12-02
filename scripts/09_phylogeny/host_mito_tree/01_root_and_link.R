@@ -68,7 +68,7 @@ tb <- tibble(label = tr_b$tip.label) %>% left_join(md, by = c("label" = "sample_
   mutate(lab = paste0(species, "  ", label, ifelse(id_certainty == "revised_molecular", "  (re-ID)", "")))
 p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 1.8) +
-  geom_tiplab(aes(label = lab), size = 1.9, offset = 0.002) +
+  geom_tiplab(aes(label = lab), size = 1.9, offset = 0.006) +
   geom_nodelab(aes(label = ifelse(!is.na(as.numeric(label)) & as.numeric(label) < 95, label, "")),
                size = 1.6, hjust = 1.2, colour = "grey40") +
   scale_colour_manual(values = pal) + scale_shape_manual(values = c(Colombia = 16, US = 17)) +
@@ -81,7 +81,7 @@ ggsave("01_rooted/host_tree_bombus_samples.png", p1, width = 10, height = 16, dp
 ts <- tibble(label = tr_s$tip.label) %>% left_join(rep, by = c("label" = "species"))
 p2 <- ggtree(tr_s, linewidth = 0.5) %<+% ts +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 3) +
-  geom_tiplab(aes(label = paste0("B. ", label)), size = 3.2, offset = 0.004, fontface = "italic") +
+  geom_tiplab(aes(label = paste0("B. ", label)), size = 3.2, offset = 0.012, fontface = "italic") +
   scale_colour_manual(values = pal) + scale_shape_manual(values = c(Colombia = 16, US = 17)) +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "Bombus host phylogeny, one tip per species (sample with shortest terminal branch)",

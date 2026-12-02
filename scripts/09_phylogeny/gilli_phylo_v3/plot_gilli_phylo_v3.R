@@ -135,7 +135,7 @@ p_rect <- ggtree(tree_sc, linewidth = 0.35) %<+% all_tips +
 
   host_fill_layers(all_tips, full_pal) +
 
-  geom_tiplab(aes(label = tip_label), size = 2.6, offset = 0.008,
+  geom_tiplab(aes(label = tip_label), size = 2.6, offset = 0.04,
               hjust = 0, repel = TRUE, max.overlaps = Inf) +
 
   geom_nodelab(size = 2, hjust = 1.2, color = "grey40") +
@@ -164,7 +164,7 @@ p_circ <- ggtree(tree_sc, layout = "circular", linewidth = 0.35) %<+% all_tips +
 
   host_fill_layers(all_tips, full_pal) +
 
-  geom_tiplab(aes(label = tip_label), size = 2.2, offset = 0.018, align = FALSE) +
+  geom_tiplab(aes(label = tip_label), size = 2.2, offset = 0.04, align = FALSE) +
 
     scale_shape_manual(values = country_shapes,
                      name   = "Country / type",

@@ -32,8 +32,8 @@ tb <- tibble(label = tr_b$tip.label) %>% left_join(md, by = c("label" = "sample_
   mutate(lab = ifelse(reid, sprintf("%s  %s   (was %s)", species, label, species_old), paste0(species, "  ", label)))
 p1 <- ggtree(tr_b, linewidth = 0.3) %<+% tb +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 1.8) +
-  geom_tiplab(aes(label = ifelse(reid, "", lab)), size = 1.9, offset = 0.002, colour = "black") +
-  geom_tiplab(aes(label = ifelse(reid, lab, "")), size = 1.9, offset = 0.002, colour = "#D55E00", fontface = "bold") +
+  geom_tiplab(aes(label = ifelse(reid, "", lab)), size = 1.9, offset = 0.006, colour = "black") +
+  geom_tiplab(aes(label = ifelse(reid, lab, "")), size = 1.9, offset = 0.006, colour = "#D55E00", fontface = "bold") +
   scale_colour_manual(values = pal) + scale_shape_manual(values = c(Colombia = 16, US = 17)) +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "PROVISIONAL: host tree with COI-barcode re-identifications applied (labels only)",
@@ -55,7 +55,7 @@ ts <- tibble(label = tr_s$tip.label) %>% left_join(rep, by = c("label" = "specie
 p2 <- ggtree(tr_s, linewidth = 0.5) %<+% ts +
   geom_tippoint(aes(colour = subgenus, shape = country), size = 3) +
   geom_tiplab(aes(label = paste0("B. ", label, ifelse(new_sp, "  (new: ex huntii/mixtus/flavifrons)", ""))),
-              size = 3.2, offset = 0.004, fontface = "italic") +
+              size = 3.2, offset = 0.012, fontface = "italic") +
   scale_colour_manual(values = pal) + scale_shape_manual(values = c(Colombia = 16, US = 17)) +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "PROVISIONAL: one tip per species after re-identification",

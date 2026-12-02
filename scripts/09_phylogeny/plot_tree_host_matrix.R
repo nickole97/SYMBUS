@@ -70,14 +70,14 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   p <- ggtree(t2, linewidth = 0.45) %<+% d +
     geom_nodelab(size = 2.2, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
-    geom_tiplab(aes(label = text, fontface = ifelse(bold, "bold", "plain"), colour = origin), size = 3, offset = 0.03, show.legend = FALSE) +
+    geom_tiplab(aes(label = text, fontface = ifelse(bold, "bold", "plain"), colour = origin), size = 3, offset = 0.12, show.legend = FALSE) +
     scale_colour_manual(values = c(origin_pal[1:3], reference = "grey35", outgroup = "grey35")) +
     scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = title, subtitle = subtitle) +
     theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot") +
-    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 1.6)
+    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 1.9)
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]

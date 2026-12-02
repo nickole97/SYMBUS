@@ -47,7 +47,7 @@ one_tree <- function(treefile, tree_name, outgroups, title, subtitle, out_png, h
   p <- ggtree(t2, linewidth = 0.4) %<+% d +
     geom_nodelab(size = 2.2, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n), fill = "steelblue", colour = "grey20", stroke = 0.4) +
-    geom_tiplab(aes(label = text, fontface = ifelse(bold, "bold", "plain")), size = 3, offset = 0.03) +
+    geom_tiplab(aes(label = text, fontface = ifelse(bold, "bold", "plain")), size = 3, offset = 0.12) +
     scale_shape_manual(values = c("Lineage (collapsed)" = 24, "Single MAG" = 21, "Reference genome" = 22, "Outgroup" = 25), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), name = "MAGs") +
     labs(title = title, subtitle = subtitle) +

@@ -50,7 +50,7 @@ pal <- c(Pyrobombus = "#0072B2", Thoracobombus = "#D55E00", Cullumanobombus = "#
 td <- lab %>% select(label, subgenus, kind, country)
 p <- ggtree(tr2, linewidth = 0.5) %<+% td +
   geom_tippoint(aes(colour = subgenus, shape = kind), size = 3) +
-  geom_tiplab(aes(label = label, fontface = ifelse(kind == "Bombus", "italic", "bold")), size = 3, offset = 0.005) +
+  geom_tiplab(aes(label = label, fontface = ifelse(kind == "Bombus", "italic", "bold")), size = 3, offset = 0.014) +
   geom_nodelab(aes(label = ifelse(!is.na(suppressWarnings(as.numeric(label))) & as.numeric(label) < 100, label, "")),
                size = 2.4, hjust = 1.3, colour = "grey40") +
   scale_colour_manual(values = pal, breaks = names(pal)[1:5], name = "Bombus subgenus") +
