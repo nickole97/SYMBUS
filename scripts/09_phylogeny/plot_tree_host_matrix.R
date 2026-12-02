@@ -107,10 +107,10 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
 one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_muelleri", "Rivihabitans_pingtungensis"),
     deep = c("C2", "C4"), nested = c("C1", "C3"),
     expression(italic("Snodgrassella") ~ "lineages and their hosts"),
-    "Core-genome tree v5 (533 genes, 62 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineages below the FastANI floor to everything else (C2 + C4, deepest split of the genus).\nGrey = Colombian lineages nested among known species (C1 sister to S. communis, 90 % ANI; C3 with S. sp024103515).",
+    "Core-genome tree v5 (533 genes, 62 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nBlack = Colombian lineages below the FastANI floor to everything else (C2 + C4, deepest split of the genus).\nGrey = Colombian lineages nested among known species (C1 sister to S. communis, 90 % ANI; C3 with S. sp024103515).",
     "00_metadata/collapsed/snod_v5_host_matrix.png", h = 7.5)
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
     deep = c("G-C2"), nested = c("G-C3"),
     expression(italic("Gilliamella") ~ "lineages and their hosts"),
-    "Core-genome tree v3 (959 genes, 57 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineage with no close relative (G-C2, 87 % ANI to G-C1).\nGrey = Colombian lineage at the species boundary with G. bombi (G-C3, 94.6 % ANI).",
+    "Core-genome tree v3 (959 genes, 57 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nBlack = Colombian lineage with no close relative (G-C2, 87 % ANI to G-C1).\nGrey = Colombian lineage at the species boundary with G. bombi (G-C3, 94.6 % ANI).",
     "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 9.5)
