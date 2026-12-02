@@ -61,7 +61,7 @@ p <- ggplot() +
   scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", breaks = c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias")) +   # legend in the same order as the host tree
   coord_sf(xlim = c(bb["xmin"], bb["xmax"]), ylim = c(bb["ymin"], bb["ymax"]), expand = FALSE) +
   labs(title = "Where the bees come from",
-       subtitle = sprintf("%d bumblebees, %d collecting areas (%d pies; areas < %d km apart pooled), 2 countries. Pie area = number of samples (sqrt scale), slices = host subgenus.\nLabels = samples per US state / Colombian department.", nrow(md), nrow(areas), nrow(sites), MERGE_KM),
+       subtitle = sprintf("%d bumblebees, %d collecting areas (%d pies: areas < %d km apart pooled), 2 countries.\nPie area = number of samples (sqrt scale), slices = host subgenus. Labels = samples per US state / Colombian department.", nrow(md), nrow(areas), nrow(sites), MERGE_KM),
        caption = "Lambert azimuthal equal-area projection.",
        x = NULL, y = NULL) +
   theme_minimal(base_size = 11) +
