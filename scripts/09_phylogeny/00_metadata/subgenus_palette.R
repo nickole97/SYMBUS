@@ -9,7 +9,7 @@ SUBGENUS_PAL <- c(               # Okabe-Ito re-assigned to the colour families 
   Pyrobombus        = "#CC79A7",   # reddish purple  (species: purples/pinks)
   Cullumanobombus   = "#E69F00",   # amber           (species: reds/oranges/yellows)
   Thoracobombus     = "#0072B2",   # blue            (species: teal/blue-greens)
-  Psithyrus         = "#009E73",   # bluish green    (insularis)
+  Psithyrus         = "#5DB95A",   # insularis green (from option A)
   Bombias           = "#999999",   # grey            (nevadensis)
   "Bombus s. str."  = "#56B4E9",   # reference genomes only (terrestris, occidentalis)
   Apis              = "black",     # outgroups / reference hosts: all black, not a story element
