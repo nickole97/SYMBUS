@@ -76,7 +76,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = title, subtitle = subtitle) +
-    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot") +
+    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_text(size = 9.5, lineheight = 1.05)) +
     xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 1.9)
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
@@ -107,10 +107,24 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
 one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_muelleri", "Rivihabitans_pingtungensis"),
     deep = c("C2", "C4"), nested = c("C1", "C3"),
     expression(italic("Snodgrassella") ~ "lineages and their hosts"),
-    "Core-genome tree v5 (533 genes, 62 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nBlack = Colombian lineages below the FastANI floor to everything else (C2 + C4, deepest split of the genus).\nGrey = Colombian lineages nested among known species (C1 sister to S. communis, 90 % ANI; C3 with S. sp024103515).",
-    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 7.5)
+    paste0("Core-genome tree v5 (533 genes, 62 taxa); lineages with >= 2 MAGs collapsed to one triangle.\n",
+           "Tip shade = lineage origin (our classification):\n",
+           "  BLACK  Colombian, deep: only Colombian MAGs, below the FastANI floor (< ~78 %) to every known\n",
+           "              species -> C2 + C4, the deepest split of the genus.\n",
+           "  GREY   Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
+           "              -> C1 (90 % ANI to S. communis), C3 (with S. sp024103515).\n",
+           "  WHITE  known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
+           "              the US or both countries -> S. alvi_D, S. communis, S. alvi_C."),
+    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5)
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
     deep = c("G-C2"), nested = c("G-C3"),
     expression(italic("Gilliamella") ~ "lineages and their hosts"),
-    "Core-genome tree v3 (959 genes, 57 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nBlack = Colombian lineage with no close relative (G-C2, 87 % ANI to G-C1).\nGrey = Colombian lineage at the species boundary with G. bombi (G-C3, 94.6 % ANI).",
-    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 9.5)
+    paste0("Core-genome tree v3 (959 genes, 57 taxa); lineages with >= 2 MAGs collapsed to one triangle.\n",
+           "Tip shade = lineage origin (our classification):\n",
+           "  BLACK  Colombian, deep: only Colombian MAGs, no close relative among known species\n",
+           "              -> G-C2 (87 % ANI to G-C1).\n",
+           "  GREY   Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
+           "              -> G-C3 (94.6 % ANI to G. bombi, at the species boundary).\n",
+           "  WHITE  known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
+           "              the US or both countries -> G. apicola_C, G-C1, G. bombi, ..."),
+    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5)
