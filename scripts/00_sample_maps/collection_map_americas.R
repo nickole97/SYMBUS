@@ -77,7 +77,7 @@ p <- p + annotate("rect", xmin = box["xmin"], xmax = box["xmax"], ymin = box["ym
   geom_text(data = key, aes(x = X + r + 60e3, y = Y, label = paste(n, "samples")), hjust = 0, size = 2.8) +
   annotate("text", x = box["xmin"] + 60e3, y = box["ymax"] - 150e3, label = "Samples per area", hjust = 0, size = 4.2) +
   annotation_north_arrow(location = "tl", which_north = "true", height = unit(1.4, "cm"), width = unit(1.4, "cm"),
-                         pad_x = unit(0.4, "cm"), pad_y = unit(0.4, "cm"), style = north_arrow_fancy_orienteering(text_size = 9))
+                         pad_x = unit(0.4, "cm"), pad_y = unit(0.4, "cm"), style = north_arrow_fancy_orienteering(fill = c("grey85", "grey45"), line_col = "grey35", text_col = "grey35", text_size = 9))
 out <- "/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/collection_map_americas"
 ggsave(paste0(out, ".png"), p, width = 9, height = 9.5, dpi = 220, bg = "white")
 ggsave(paste0(out, ".pdf"), p, width = 9, height = 9.5, bg = "white")
