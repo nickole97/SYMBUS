@@ -53,9 +53,12 @@ p <- ggtree(t2, linewidth = 0.4) %<+% td +
 cell_pal <- floria_cell_pal(GENUS)   # genus signature colour: Snod salmon/red, Gilli blue; dark = 2 strains
 m <- ggplot(grid, aes(x = lineage, y = sample)) +
   geom_tile(aes(fill = cell), colour = "grey80", linewidth = 0.3) +
+  # zero-size tiles carrying every level: draws nothing, but keeps every legend key coloured
+  # (ggplot2 >= 3.5 leaves the key blank for a level absent from the data; Gilli has no 2-strain bee)
+  geom_tile(data = tibble(lineage = factor(lin_order[1], lin_order), sample = samples[1], cell = factor(names(cell_pal), names(cell_pal))),
+            aes(fill = cell), width = 0, height = 0) +
   geom_point(data = filter(grid, own), shape = 16, size = 1.6, colour = "black") +
-  scale_fill_manual(values = cell_pal, name = "Floria result", drop = FALSE,
-                    guide = guide_legend(override.aes = list(fill = unname(cell_pal)))) +   # keeps the key coloured even when a level has no data (Gilli: no 2-strain bee)
+  scale_fill_manual(values = cell_pal, name = "Floria result", drop = FALSE) +
   labs(x = NULL, y = NULL, caption = "Floria: haplotype phasing on the inStrain BAMs; a count is reported only when >= 80 % of the genome phased and mean error <= 0.005.") +
   theme_minimal(base_size = 10) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 9, face = "italic"), axis.text.y = element_blank(),
