@@ -108,6 +108,31 @@ pa2 <- pa20 +
 ggsave("01_rooted/host_tree_subgenera_colonizations.png", pa2, width = 12, height = 6.5, dpi = 200)
 ggsave("01_rooted/host_tree_subgenera_colonizations.pdf", pa2, width = 12, height = 6.5)
 
+# ── (a3) slide version of (a2): Bombus only, no title (goes on the slide), large text, 16:9,
+#        LT/LG and ST/MG clade labels (Williams 2026 deepest split), per-country sample counts,
+#        the two colonizations in bold, scale bar instead of axis ──
+wrap_list <- function(x, n = 5) { v <- strsplit(x, ", ")[[1]]; paste(sapply(split(v, ceiling(seq_along(v) / n)), paste, collapse = ", "), collapse = ",<br>") }
+tc3 <- tc2 %>% filter(!label %in% c("Apis", "Meliponini", "Euglossa")) %>%
+  mutate(lab3 = sprintf("**%s** · %d spp · %d bees (Colombia %d · US %d)<br><i>%s</i>%s", label, n_species, n_samples, n_CO, n_US,
+                        sapply(species_list, wrap_list), gsub(" \\(Williams et al. 2022\\)", "", note)))
+n_lt <- getMRCA(tr_c, c("Psithyrus", "Thoracobombus")); n_st <- getMRCA(tr_c, c("Pyrobombus", "Cullumanobombus"))
+pa30 <- ggtree(tr_c, linewidth = 0.8) %<+% tc3
+xmax3 <- max(node.depth.edgelength(tr_c))
+pa3 <- pa30 +
+  geom_tippoint(aes(fill = label, size = n_species), shape = 21, colour = "grey20", stroke = 0.5) +
+  tiplab_md(pa30, "lab3", offset = 0.011, size = 4.2, lineheight = 1.15) +
+  geom_label2(aes(subset = node == n_lt, label = "LT/LG"), hjust = 1.15, size = 4.5, fontface = "bold", fill = "#DCE9F5", label.size = 0) +
+  geom_label2(aes(subset = node == n_st, label = "ST/MG"), hjust = 1.15, size = 4.5, fontface = "bold", fill = "#FBE7C6", label.size = 0) +
+  geom_nodelab(size = 3.5, hjust = -0.2, vjust = -0.5, colour = "grey45") +
+  scale_fill_manual(values = pal, guide = "none") + scale_size_continuous(range = c(4, 11), guide = "none") +
+  annotate("segment", x = 0, xend = 0.02, y = 0.5, yend = 0.5, linewidth = 0.7) +
+  annotate("text", x = 0.025, y = 0.5, label = "0.02 substitutions per site", hjust = 0, size = 4, colour = "grey30") +
+  annotate("richtext", x = 0, y = 5.75, hjust = 0, size = 3.6, colour = "grey40", fill = NA, label.colour = NA,
+           label = "Host mitogenome tree (13 mt CDS, IQ-TREE 3), rooted on <i>Euglossa</i>, subgenera collapsed. Numbers = UFboot. LT/LG, ST/MG and colonization ages after Williams et al. (2022, 2026).") +
+  theme_tree() + xlim(0, xmax3 * 2.15) + ylim(0.4, 5.9)
+ggsave("01_rooted/host_tree_subgenera_slide.png", pa3, width = 13.33, height = 7.5, dpi = 220, bg = "white")
+ggsave("01_rooted/host_tree_subgenera_slide.pdf", pa3, width = 13.33, height = 7.5, bg = "white")
+
 # ── (b) mean patristic distance between subgenera ──
 D <- cophenetic(tr_s)
 pairs <- expand.grid(a = tr_s$tip.label, b = tr_s$tip.label, stringsAsFactors = FALSE) %>%
