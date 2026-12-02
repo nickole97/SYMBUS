@@ -65,12 +65,13 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   # ── tree panel ──
   t2$edge.length <- t2$edge.length^0.35
   t2$node.label  <- sapply(t2$node.label, function(x) { u <- suppressWarnings(as.numeric(sub(".*/", "", x))); if (!is.na(u) && u >= 70) as.character(round(u)) else "" })
-  origin_pal <- c("Colombian, deep" = "#B2182B", "Colombian, nested" = "#F4A582", "known species / US lineages" = "#4393C3", reference = "grey75", outgroup = "white")
+  # lineage origin in greyscale (ordered: deep > nested > known) so that colour belongs to the host panel only
+  origin_pal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
   p <- ggtree(t2, linewidth = 0.45) %<+% d +
     geom_nodelab(size = 2.2, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
     geom_tiplab(aes(label = text, fontface = ifelse(bold, "bold", "plain"), colour = origin), size = 3, offset = 0.12, show.legend = FALSE) +
-    scale_colour_manual(values = c(origin_pal[1:3], reference = "grey35", outgroup = "grey35")) +
+    scale_colour_manual(values = c("Colombian, deep" = "black", "Colombian, nested" = "grey30", "known species / US lineages" = "grey30", reference = "grey45", outgroup = "grey45")) +
     scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
@@ -80,7 +81,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
-    if (length(tips_cl) >= 2) p <- p + geom_hilight(node = getMRCA(t2, tips_cl), fill = "#B2182B", alpha = 0.10, extend = 0.02)
+    if (length(tips_cl) >= 2) p <- p + geom_hilight(node = getMRCA(t2, tips_cl), fill = "grey50", alpha = 0.15, extend = 0.02)
   }
   # ── matrix panel ──
   m <- ggplot(mat, aes(x = host, y = row)) +
@@ -106,10 +107,10 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
 one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_muelleri", "Rivihabitans_pingtungensis"),
     deep = c("C2", "C4"), nested = c("C1", "C3"),
     expression(italic("Snodgrassella") ~ "lineages and their hosts"),
-    "Core-genome tree v5 (533 genes, 62 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineages below the FastANI floor to everything else (C2 + C4, deepest split of the genus).\nOrange = Colombian lineages nested among known species (C1 sister to S. communis, 90 % ANI; C3 with S. sp024103515).",
+    "Core-genome tree v5 (533 genes, 62 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineages below the FastANI floor to everything else (C2 + C4, deepest split of the genus).\nGrey = Colombian lineages nested among known species (C1 sister to S. communis, 90 % ANI; C3 with S. sp024103515).",
     "00_metadata/collapsed/snod_v5_host_matrix.png", h = 7.5)
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
     deep = c("G-C2"), nested = c("G-C3"),
     expression(italic("Gilliamella") ~ "lineages and their hosts"),
-    "Core-genome tree v3 (959 genes, 57 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineage with no close relative (G-C2, 87 % ANI to G-C1).\nOrange = Colombian lineage at the species boundary with G. bombi (G-C3, 94.6 % ANI).",
+    "Core-genome tree v3 (959 genes, 57 taxa), lineages collapsed (ANI cluster / GTDB species with >= 2 MAGs -> one triangle).\nRed = Colombian lineage with no close relative (G-C2, 87 % ANI to G-C1).\nGrey = Colombian lineage at the species boundary with G. bombi (G-C3, 94.6 % ANI).",
     "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 9.5)
