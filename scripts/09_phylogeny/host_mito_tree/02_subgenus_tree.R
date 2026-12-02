@@ -53,6 +53,26 @@ pa <- ggtree(tr_c, linewidth = 0.6) %<+% tc +
 ggsave("01_rooted/host_tree_subgenera.png", pa, width = 10, height = 5, dpi = 200)
 ggsave("01_rooted/host_tree_subgenera.pdf", pa, width = 10, height = 5)
 
+# ── (a2) same tree, annotated with the two colonizations of South America (dates from
+#        Williams et al. 2022, Syst. Biodivers.; our tree is not dated) and samples per country ──
+cc <- md %>% group_by(subgenus) %>% summarise(n_CO = sum(country == "Colombia"), n_US = sum(country == "US"), .groups = "drop")
+colon <- c(Cullumanobombus = "reached South America ~10 Ma, via Mexico (Williams et al. 2022)",
+           Thoracobombus   = "reached South America ~3 Ma, via the Isthmus of Panama (Williams et al. 2022)")
+tc2 <- tc %>% left_join(cc, by = c("label" = "subgenus")) %>%
+  mutate(lab2 = sprintf("%s  ·  %d spp  ·  %d samples  (Colombia %d, US %d)\n%s", label, n_species, n_samples, n_CO, n_US, species_list),
+         note = ifelse(label %in% names(colon), paste0("\u2192 ", colon[label]), ""))
+pa2 <- ggtree(tr_c, linewidth = 0.6) %<+% tc2 +
+  geom_tippoint(aes(colour = label, size = n_species), shape = 17) +
+  geom_tiplab(aes(label = lab2), size = 3, offset = 0.012, lineheight = 0.9) +
+  geom_tiplab(aes(label = note), size = 3, offset = 0.012, vjust = 2.6, colour = "#B2182B", fontface = "bold") +
+  geom_nodelab(size = 2.6, hjust = 1.3, colour = "grey40") +
+  scale_colour_manual(values = pal, guide = "none") + scale_size_continuous(range = c(3, 9), name = "species") +
+  labs(title = "The sampled Bombus subgenera and the two colonizations of South America",
+       subtitle = "Host mitogenome tree (13 mt CDS, IQ-TREE 3, rooted on Euglossa), subgenera collapsed; UFboot at the nodes joining subgenera.\nColonization ages from Williams et al. 2022 (Syst. Biodivers.), not from this tree; Pyrobombus, Bombias and Psithyrus were sampled only in the US.") +
+  theme_tree2() + theme(legend.position = "bottom") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_c)) * 2.6)
+ggsave("01_rooted/host_tree_subgenera_colonizations.png", pa2, width = 11, height = 5.5, dpi = 200)
+ggsave("01_rooted/host_tree_subgenera_colonizations.pdf", pa2, width = 11, height = 5.5)
+
 # ── (b) mean patristic distance between subgenera ──
 D <- cophenetic(tr_s)
 pairs <- expand.grid(a = tr_s$tip.label, b = tr_s$tip.label, stringsAsFactors = FALSE) %>%
