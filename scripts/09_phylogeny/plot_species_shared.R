@@ -7,7 +7,6 @@
 suppressMessages({ library(dplyr); library(tidyr); library(ggplot2); library(patchwork); library(ggforce); library(igraph); library(ggraph); library(ggtext) })
 setwd("/Users/nickolevillabona/Desktop/Ch2/SYMBUS/scripts/09_phylogeny")
 source("00_metadata/subgenus_palette.R"); source("00_metadata/label_helpers.R")
-bee_pal <- bee_species_pal()   # per-species colours (colour distance ~ phylogenetic distance)
 ann <- read.delim("00_metadata/mag_tree_annotation.tsv", stringsAsFactors = FALSE) %>%
   filter(tree %in% c("snod_v5", "gilli_v3"), !ani_cluster %in% c("reference", "outgroup")) %>%
   distinct(tree, mag_id, ani_cluster, host_species, country) %>% mutate(genus = ifelse(tree == "snod_v5", "Snodgrassella", "Gilliamella"))
@@ -45,38 +44,55 @@ ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_euler.pdf", pA, width = 13, height = 6, bg = "white")
 
 # ── B. bipartite network: host species <-> symbiont species ──
+#   same 12 host rows in both panels (hosts without MAGs of a genus shown faint); symbiont order by barycentre of
+#   their hosts (fewer crossings); Bézier edges; circles = hosts (subgenus colour, pale = Colombia), squares = symbionts
 sub_order <- c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias")
+all_hosts <- d %>% distinct(host_species, subgenus, country) %>% mutate(subgenus = factor(subgenus, sub_order)) %>%
+  arrange(subgenus, country, host_species) %>% mutate(y = rev(seq(0, 1, length.out = n())))   # Colombian species first within each subgenus
 bip_panel <- function(g) {
-  e <- d %>% filter(genus == g) %>% count(host_species, subgenus, country, ani_cluster, origin, name = "n")
-  hosts <- e %>% distinct(host_species, subgenus, country) %>% mutate(subgenus = factor(subgenus, sub_order)) %>%
-    arrange(subgenus, country, host_species) %>% mutate(id = paste0("h:", host_species), type = "host")
-  syms <- e %>% group_by(ani_cluster, origin) %>% summarise(n = sum(n), nh = n_distinct(host_species), .groups = "drop") %>%
-    arrange(factor(origin, c("known", "nested", "deep")), desc(nh), desc(n)) %>% mutate(id = paste0("s:", ani_cluster), type = "symbiont")
-  nodes <- bind_rows(hosts %>% transmute(id, type, lbl = host_species, subgenus = as.character(subgenus), country, origin = NA_character_),
-                     syms %>% transmute(id, type, lbl = ani_cluster, subgenus = NA, country = NA, origin))
+  e <- d %>% filter(genus == g) %>% count(host_species, ani_cluster, origin, name = "n")
+  hosts <- all_hosts %>% mutate(present = host_species %in% e$host_species, id = paste0("h:", host_species))
+  # barycentre ordering of symbionts: mean y of their hosts, weighted by MAGs
+  bary <- e %>% left_join(hosts %>% select(host_species, y), by = "host_species") %>% group_by(ani_cluster, origin) %>%
+    summarise(by = weighted.mean(y, n), n = sum(n), .groups = "drop") %>% arrange(desc(by))
+  syms <- bary %>% mutate(id = paste0("s:", ani_cluster), y = rev(seq(0, 1, length.out = max(n(), 2)))[seq_len(n())])
+  nodes <- bind_rows(hosts %>% transmute(id, type = "host", lbl = host_species, subgenus = as.character(subgenus), country, origin = NA_character_, present, y),
+                     syms %>% transmute(id, type = "symbiont", lbl = ani_cluster, subgenus = NA, country = NA, origin, present = TRUE, y))
   edges <- e %>% transmute(from = paste0("h:", host_species), to = paste0("s:", ani_cluster), n)
-  gr <- graph_from_data_frame(edges, vertices = nodes, directed = FALSE)
-  # manual layout: hosts in column x = 0 (spread), symbionts in column x = 1
-  nh <- nrow(hosts); ns <- nrow(syms)
-  lay <- bind_rows(hosts %>% transmute(id, x = 0, y = rev(seq(0, 1, length.out = nh))),
-                   syms %>% transmute(id, x = 1, y = rev(seq(0, 1, length.out = max(ns, 2)))[seq_len(ns)]))
-  lay <- lay[match(V(gr)$name, lay$id), ]
+  gr <- graph_from_data_frame(edges, vertices = nodes %>% select(id, everything()), directed = FALSE)
   nodes <- nodes[match(V(gr)$name, nodes$id), ] %>%
-    mutate(fill = ifelse(type == "host", unname(bee_pal[lbl]), unname(orig_fill[origin])),
-           stroke = ifelse(type == "host" & country == "Colombia", 1.6, 0.5),            # thick ring = Colombian species
-           lab = ifelse(type == "host", sprintf("<i>B. %s</i>", lbl), ifelse(origin == "known", ital_sp(lbl), sprintf("**%s**", lbl))))
-  ggraph(gr, layout = "manual", x = lay$x, y = lay$y) +
-    geom_edge_link(aes(edge_width = n), colour = "grey55", alpha = 0.55, lineend = "round") + scale_edge_width(range = c(0.6, 5), breaks = c(1, 5, 10), limits = c(1, 20), name = "MAGs") +
-    geom_node_point(aes(x = x, y = y), shape = 21, size = 5.2, fill = nodes$fill, colour = "grey15", stroke = nodes$stroke) +
-    geom_richtext(data = cbind(lay, lab = nodes$lab, type = nodes$type), aes(x = x + ifelse(type == "host", -0.03, 0.03), y = y, label = lab, hjust = ifelse(type == "host", 1, 0)),
-                  size = 3.6, fill = NA, label.colour = NA, label.padding = unit(0, "pt")) +
-    annotate("text", x = c(0, 1), y = 1.08, label = c("Host species", sprintf("%s species / lineages", g)), fontface = "bold", size = 4) +
-    coord_cartesian(xlim = c(-0.6, 1.6), ylim = c(-0.04, 1.12), clip = "off") + theme_void() + theme(legend.position = "bottom")
+    mutate(x = ifelse(type == "host", 0, 1),
+           fill = ifelse(type == "host", unname(SUBGENUS_PAL[subgenus]), unname(orig_fill[origin])),
+           fill = ifelse(type == "host" & country == "Colombia", colorspace::lighten(fill, 0.55), fill),
+           fill = ifelse(!present, "grey92", fill), edge_col = ifelse(present, "grey25", "grey80"),
+           lab = ifelse(type == "host", sprintf("<i>B. %s</i>", lbl), ifelse(origin == "known", ital_sp(lbl), sprintf("**%s**", lbl))),
+           labcol = ifelse(present, "black", "grey70"))
+  ggraph(gr, layout = "manual", x = nodes$x, y = nodes$y) +
+    geom_edge_diagonal(aes(edge_width = n), colour = "grey35", alpha = 0.55, lineend = "round", strength = 0.6) +
+    scale_edge_width(range = c(0.7, 5), breaks = c(1, 5, 10), limits = c(1, 20), guide = "none") +
+    geom_node_point(data = filter(nodes, type == "host"), aes(x = x, y = y), shape = 21, size = 5.2, fill = filter(nodes, type == "host")$fill, colour = filter(nodes, type == "host")$edge_col, stroke = 0.5) +
+    geom_node_point(data = filter(nodes, type == "symbiont"), aes(x = x, y = y), shape = 22, size = 5.2, fill = filter(nodes, type == "symbiont")$fill, colour = "grey25", stroke = 0.5) +
+    geom_richtext(data = nodes, aes(x = x + ifelse(type == "host", -0.06, 0.06), y = y, label = lab, hjust = ifelse(type == "host", 1, 0)),
+                  colour = nodes$labcol, size = 3.7, fill = NA, label.colour = NA, label.padding = unit(0, "pt")) +
+    annotate("text", x = c(0, 1), y = 1.09, label = c("Host species", sprintf("%s species / lineages", g)), fontface = "bold", size = 4.2) +
+    coord_cartesian(xlim = c(-0.65, 1.65), ylim = c(-0.04, 1.13), clip = "off") + theme_void()
 }
-pB <- (bip_panel("Snodgrassella") | bip_panel("Gilliamella")) + plot_layout(guides = "collect") & theme(legend.position = "bottom")
-pB <- pB + plot_annotation(title = "Which hosts carry which symbiont species?",
-                           subtitle = "Host nodes: species colour guide (similar colours = closer relatives), thick ring = Colombian species.\nSymbiont nodes: white = known species, grey = new lineage nested in a known species, black = new deep lineage. Edge width = MAGs.",
-                           theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 10.5, colour = "grey30")))
-ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.png", pB, width = 15, height = 8.5, dpi = 200, bg = "white")
-ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.pdf", pB, width = 15, height = 8.5, bg = "white")
+# graphic legends (built from dummy plots, one box per variable)
+leg_of <- function(p) cowplot::get_legend(p + theme(legend.position = "bottom", legend.title = element_text(face = "bold", size = 11), legend.text = element_text(size = 10),
+                                                    legend.background = element_rect(fill = "white", colour = "grey80"), legend.margin = margin(6, 10, 6, 10), legend.key = element_blank()))
+l1 <- leg_of(ggplot(data.frame(s = factor(sub_order[sub_order %in% all_hosts$subgenus], sub_order)), aes(1, 1, fill = s)) + geom_point(shape = 21, size = 4.5) +
+               scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", guide = guide_legend(nrow = 1)))
+l2 <- leg_of(ggplot(data.frame(c = factor(c("US (full tone)", "Colombia (pale tone)"), c("US (full tone)", "Colombia (pale tone)"))), aes(1, 1, fill = c)) + geom_point(shape = 21, size = 4.5) +
+               scale_fill_manual(values = c("US (full tone)" = SUBGENUS_PAL[["Thoracobombus"]], "Colombia (pale tone)" = colorspace::lighten(SUBGENUS_PAL[["Thoracobombus"]], 0.55)), name = "Origin", guide = guide_legend(nrow = 2)))
+l3 <- leg_of(ggplot(data.frame(o = factor(c("known species", "new lineage, nested", "new lineage, deep"), c("known species", "new lineage, nested", "new lineage, deep"))), aes(1, 1, fill = o)) + geom_point(shape = 22, size = 4.5) +
+               scale_fill_manual(values = c("known species" = "white", "new lineage, nested" = "grey55", "new lineage, deep" = "black"), name = "Symbiont status", guide = guide_legend(nrow = 3)))
+l4 <- leg_of(ggplot(data.frame(w = c(1, 5, 10), y = 1:3), aes(x = 1, xend = 2, y = y, yend = y, linewidth = w)) + geom_segment(colour = "grey35") +
+               scale_linewidth(range = c(0.7, 5), breaks = c(1, 5, 10), limits = c(1, 20), name = "MAGs per link", guide = guide_legend(nrow = 3)))
+legs <- patchwork::wrap_plots(cowplot::ggdraw(l1), cowplot::ggdraw(l2), cowplot::ggdraw(l3), cowplot::ggdraw(l4), nrow = 1, widths = c(1.9, 1.1, 1.2, 0.8))
+pB <- (bip_panel("Snodgrassella") | bip_panel("Gilliamella")) / legs + plot_layout(heights = c(1, 0.16)) +
+  plot_annotation(title = "Which hosts carry which symbiont species?",
+                  subtitle = "Same 12 host rows in both panels (faint = no MAG of that genus). Symbiont order minimises crossings. Line width = MAGs.",
+                  theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 11, colour = "grey30")))
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.png", pB, width = 15, height = 9.5, dpi = 200, bg = "white")
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.pdf", pB, width = 15, height = 9.5, bg = "white")
 message("done")
