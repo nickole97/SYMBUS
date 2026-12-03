@@ -32,22 +32,33 @@ one <- function(level) {
   key <- if (level == "species") "species" else "subgenus"
   tr <- read.tree(if (level == "species") "host_mito_tree/01_rooted/host_tree_bombus_species.nwk" else "host_mito_tree/01_rooted/host_tree_subgenera.nwk")
   md$row <- md[[key]]
-  # ── A. tree ──
+  # ── A. tree: each subgenus clade shaded in its colour, name written at the top-right of the block (no legend) ──
   td <- md %>% distinct(row, subgenus) %>% mutate(lab = if (level == "species") sprintf("<i>B. %s</i>", row) else sprintf("**%s**", row))
   p0 <- ggtree(tr, linewidth = 0.5) %<+% td
-  pA <- p0 + geom_tippoint(aes(fill = subgenus), shape = 21, size = 3, colour = "grey20", stroke = 0.3) +
-    tiplab_md(p0, "lab", offset = max(node.depth.edgelength(tr)) * 0.04, size = 3.1) +
-    scale_fill_manual(values = SUBGENUS_PAL, breaks = sub_order, name = "Host subgenus") +
-    geom_treescale(x = 0, y = 1.2, width = 0.02, fontsize = 2.6, linesize = 0.4, label = "0.02 subs/site") +
-    theme_tree() + theme(legend.position = if (level == "species") "left" else "none") + xlim(0, max(node.depth.edgelength(tr)) * 1.9)
+  xmax <- max(node.depth.edgelength(tr)); xlim_tree <- xmax * (if (level == "species") 1.6 else 1.35)
+  clades <- td %>% group_by(subgenus) %>% summarise(tips = list(row), .groups = "drop") %>%
+    mutate(node = sapply(tips, function(tp) if (length(tp) == 1) which(tr$tip.label == tp) else getMRCA(tr, tp)))
+  yr <- p0$data %>% filter(isTip) %>% group_by(subgenus) %>% summarise(ytop = max(y), .groups = "drop")   # subgenus already attached by %<+%
+  clades <- clades %>% left_join(yr, by = "subgenus")
+  pA <- p0
+  for (i in seq_len(nrow(clades)))
+    pA <- pA + geom_hilight(node = clades$node[i], fill = SUBGENUS_PAL[[clades$subgenus[i]]], alpha = 0.18, extend = xlim_tree, to.bottom = TRUE)
+  pA <- pA + geom_tippoint(aes(fill = subgenus), shape = 21, size = 2.8, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
+    tiplab_md(p0, "lab", offset = xmax * 0.04, size = 3.1) +
+    scale_fill_manual(values = SUBGENUS_PAL) +
+    geom_treescale(x = xmax * 0.03, y = 1.2, width = 0.02, fontsize = 2.6, linesize = 0.4, label = "0.02 subs/site") +
+    theme_tree() + theme(legend.position = "none") + xlim(0, xlim_tree)
+  if (level == "species")
+    pA <- pA + annotate("text", x = xlim_tree * 0.99, y = clades$ytop + 0.38, label = clades$subgenus, hjust = 1, vjust = 1, size = 3.2, fontface = "bold",
+                        colour = colorspace::darken(SUBGENUS_PAL[clades$subgenus], 0.3))
   # ── B. bees per country ──
   cnt <- md %>% group_by(row, country) %>% summarise(n = n(), areas = n_distinct(area), .groups = "drop") %>%
-    mutate(txt = sprintf("%d bees\n(%d areas)", n, areas), country = factor(country, c("Colombia", "US")))   # row stays character: aplot aligns it to the tree tips
+    mutate(txt = as.character(n), country = factor(country, c("Colombia", "US")))   # row stays character: aplot aligns it to the tree tips
   pB <- ggplot(cnt, aes(x = country, y = row)) +
-    geom_tile(aes(fill = n), colour = "white", linewidth = 0.6) + geom_text(aes(label = txt), size = 2.4, lineheight = 0.9) +
+    geom_tile(aes(fill = n), colour = "white", linewidth = 0.6) + geom_text(aes(label = txt), size = 3) +
     scale_fill_gradient(low = "#F4F4F4", high = "#BFC8D2", guide = "none") + scale_x_discrete(position = "top", drop = FALSE) +
-    labs(x = NULL, y = NULL) + theme_minimal(base_size = 10) +
-    theme(axis.text.y = element_blank(), panel.grid = element_blank(), axis.text.x = element_text(face = "bold"))
+    labs(x = NULL, y = NULL, title = "bees") + theme_minimal(base_size = 10) +
+    theme(axis.text.y = element_blank(), panel.grid = element_blank(), axis.text.x = element_text(face = "bold"), plot.title = element_text(size = 9, hjust = 0.5, colour = "grey30"))
   # ── C. MAGs per host, stacked by genus ──
   mg <- gt %>% inner_join(md %>% select(sample_id, row), by = "sample_id") %>% count(row, genus, name = "n") %>%
     mutate(genus = factor(genus, names(genus_pal)))
@@ -64,13 +75,13 @@ one <- function(level) {
   gorder <- prev %>% group_by(genus) %>% summarise(m = mean(prev)) %>% arrange(-m) %>% pull(genus)
   prev <- prev %>% mutate(genus = factor(genus, gorder))
   pD <- ggplot(prev, aes(x = genus, y = row, fill = prev)) + geom_tile(colour = "white", linewidth = 0.6) +
-    scale_fill_gradient(low = "white", high = "#08519C", limits = c(0, 1), name = "Prevalence") +
+    scale_fill_gradient(low = "white", high = "grey15", limits = c(0, 1), name = "Prevalence") +
     labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host in which >= 1 inStrain reference\ngenome of the genus is detected (breadth >= %.1f; 31 dereplicated genomes, %d genera).", BREADTH_MIN, n_distinct(gi$genus))) +
     theme_minimal(base_size = 10) +
     theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1, face = "italic", size = 8.5), panel.grid = element_blank(), legend.position = "right",
           plot.caption = element_text(hjust = 0, size = 7.5, colour = "grey30"))
   # aplot + ggplot2 4.0: insert_right() onto a ggtree base drops the data; build from the heatmap and insert leftwards
-  pp <- pD %>% insert_left(pC, width = 0.5) %>% insert_left(pB, width = 0.28) %>% insert_left(pA, width = 0.85)
+  pp <- pD %>% insert_left(pC, width = 0.5) %>% insert_left(pB, width = 0.18) %>% insert_left(pA, width = 0.75)
   h <- if (level == "species") 10 else 6.5
   out <- file.path(OUT, paste0("host_overview_", level))
   ggsave(paste0(out, ".png"), pp, width = 18, height = h, dpi = 200, bg = "white")
