@@ -44,28 +44,28 @@ one <- function(level) {
   for (i in seq_len(nrow(clades)))
     pA <- pA + geom_hilight(node = clades$node[i], fill = SUBGENUS_PAL[[clades$subgenus[i]]], alpha = 0.18, extend = xlim_tree, to.bottom = TRUE)
   pA <- pA + geom_tippoint(aes(fill = subgenus), shape = 21, size = 2.8, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
-    tiplab_md(p0, "lab", offset = xmax * 0.04, size = 3.1) +
+    tiplab_md(p0, "lab", offset = xmax * 0.04, size = 3.9) +
     scale_fill_manual(values = SUBGENUS_PAL) +
-    geom_treescale(x = xmax * 0.03, y = 1.2, width = 0.02, fontsize = 2.6, linesize = 0.4, label = "0.02 subs/site") +
+    geom_treescale(x = xmax * 0.03, y = 1.2, width = 0.02, fontsize = 3.3, linesize = 0.4, label = "0.02 subs/site") +
     theme_tree() + theme(legend.position = "none") + xlim(0, xlim_tree)
   if (level == "species")
-    pA <- pA + annotate("text", x = xlim_tree * 0.99, y = clades$ybot - 0.38, label = clades$subgenus, hjust = 1, vjust = 0, size = 3.2, fontface = "bold",
+    pA <- pA + annotate("text", x = xlim_tree * 0.99, y = clades$ybot - 0.38, label = clades$subgenus, hjust = 1, vjust = 0, size = 4.1, fontface = "bold",
                         colour = colorspace::darken(SUBGENUS_PAL[clades$subgenus], 0.3))
   # ── B. bees per country ──
   cnt <- md %>% group_by(row, country) %>% summarise(n = n(), areas = n_distinct(area), .groups = "drop") %>%
-    mutate(txt = as.character(n), country = factor(country, c("Colombia", "US")))   # row stays character: aplot aligns it to the tree tips
+    mutate(txt = as.character(n), country = factor(ifelse(country == "Colombia", "COL", country), c("COL", "US")))   # row stays character: aplot aligns it to the tree tips
   pB <- ggplot(cnt, aes(x = country, y = row)) +
-    geom_tile(aes(fill = n), colour = "white", linewidth = 0.6) + geom_text(aes(label = txt), size = 3) +
+    geom_tile(aes(fill = n), colour = "white", linewidth = 0.6) + geom_text(aes(label = txt), size = 3.9) +
     scale_fill_gradient(low = "#F4F4F4", high = "#BFC8D2", guide = "none") + scale_x_discrete(position = "top", drop = FALSE) +
-    labs(x = NULL, y = NULL, title = "# bees") + theme_minimal(base_size = 10) +
-    theme(axis.text.y = element_blank(), panel.grid = element_blank(), axis.text.x = element_text(face = "bold"), plot.title = element_text(size = 9, hjust = 0.5, colour = "grey30"),
+    labs(x = NULL, y = NULL, title = "# bees") + theme_minimal(base_size = 13) +
+    theme(axis.text.y = element_blank(), panel.grid = element_blank(), axis.text.x = element_text(face = "bold"), plot.title = element_text(size = 12, hjust = 0.5, colour = "grey30"),
           plot.margin = margin(5, 2, 5, 2))
   # ── C. MAGs per host, stacked by genus ──
   mg <- gt %>% inner_join(md %>% select(sample_id, row), by = "sample_id") %>% count(row, genus, name = "n") %>%
     mutate(genus = factor(genus, names(genus_pal)))
   pC <- ggplot(mg, aes(x = n, y = row, fill = genus)) + geom_col(width = 0.8, colour = "white", linewidth = 0.2) +
-    scale_fill_manual(values = genus_pal, name = "MAG genus (GTDB-Tk)", drop = FALSE, guide = guide_legend(ncol = if (level == "species") 1 else 2, label.theme = element_text(face = "italic", size = 8))) +
-    labs(x = "# MAGs", y = NULL) + theme_minimal(base_size = 10) +
+    scale_fill_manual(values = genus_pal, name = "MAG genus (GTDB-Tk)", drop = FALSE, guide = guide_legend(ncol = if (level == "species") 1 else 2, label.theme = element_text(face = "italic", size = 10.5))) +
+    labs(x = "# MAGs", y = NULL) + theme_minimal(base_size = 13) +
     theme(axis.text.y = element_blank(), panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(), legend.position = "right", plot.margin = margin(5, 2, 5, 2))
   # ── D. prevalence heatmap ──
   det <- gi %>% filter(breadth >= BREADTH_MIN) %>% distinct(sample, genus) %>% inner_join(md %>% select(sample_id, row), by = c("sample" = "sample_id"))
@@ -77,10 +77,10 @@ one <- function(level) {
   prev <- prev %>% mutate(genus = factor(genus, gorder))
   pD <- ggplot(prev, aes(x = genus, y = row, fill = prev)) + geom_tile(colour = "white", linewidth = 0.6) +
     scale_fill_gradient(low = "grey97", high = "#252422", limits = c(0, 1), name = "Prevalence") +
-    labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host in which >= 1 inStrain reference\ngenome of the genus is detected (breadth >= %.1f; 31 dereplicated genomes, %d genera).", BREADTH_MIN, n_distinct(gi$genus))) +
-    theme_minimal(base_size = 10) +
-    theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1, face = "italic", size = 8.5), panel.grid = element_blank(), legend.position = "right",
-          plot.caption = element_text(hjust = 0, size = 7.5, colour = "grey30"), plot.margin = margin(5, 5, 5, 2))
+    labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host\nin which >= 1 inStrain reference genome of\nthe genus is detected (breadth >= %.1f;\n31 dereplicated genomes, %d genera).", BREADTH_MIN, n_distinct(gi$genus))) +
+    theme_minimal(base_size = 13) +
+    theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 70, hjust = 1, vjust = 1, face = "italic", size = 11), panel.grid = element_blank(), legend.position = "right",
+          plot.caption = element_text(hjust = 0, size = 9.5, colour = "grey30"), plot.margin = margin(5, 5, 5, 2))
   # aplot + ggplot2 4.0: insert_right() onto a ggtree base drops the data; build from the heatmap and insert leftwards
   # heatmap is the base (width 1): larger side panels make its cells taller than wide
   pp <- pD %>% insert_left(pC, width = 1.4) %>% insert_left(pB, width = 0.45) %>% insert_left(pA, width = 2.0)
