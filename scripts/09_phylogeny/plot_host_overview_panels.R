@@ -37,7 +37,7 @@ one <- function(level) {
   # tips: filled grey = sampled in the US, hollow = sampled in Colombia (each species comes from one country;
   # collapsed subgenera with both countries stay filled)
   ctry <- md %>% group_by(row) %>% summarise(col_only = all(country == "Colombia"), .groups = "drop")
-  td <- td %>% left_join(ctry, by = "row") %>% mutate(tipfill = ifelse(col_only, "white", "grey35"))
+  td <- td %>% left_join(ctry, by = "row") %>% mutate(tipfill = ifelse(col_only, "grey82", "grey35"))
   p0 <- ggtree(tr, linewidth = 0.5) %<+% td
   xmax <- max(node.depth.edgelength(tr)); xlim_tree <- xmax * (if (level == "species") 1.6 else 1.35)
   clades <- td %>% group_by(subgenus) %>% summarise(tips = list(row), .groups = "drop") %>%
@@ -58,8 +58,8 @@ one <- function(level) {
   # deepest split of Bombus (Williams et al. 2026): long-tongued/long-faced vs short-tongued/medium-faced
   tips_of <- function(sgs) td$row[td$subgenus %in% sgs]
   n_lt <- getMRCA(tr, tips_of(c("Psithyrus", "Thoracobombus"))); n_st <- getMRCA(tr, tips_of(c("Pyrobombus", "Cullumanobombus")))
-  pA <- pA + geom_label2(aes(subset = node == n_lt, label = "LT/LG"), hjust = 1.15, size = 3.6, fontface = "bold", fill = "#DCE9F5", label.size = 0) +
-    geom_label2(aes(subset = node == n_st, label = "ST/MG"), hjust = 1.15, size = 3.6, fontface = "bold", fill = "#FBE7C6", label.size = 0)
+  pA <- pA + geom_label2(aes(subset = node == n_lt, label = "LT/LG"), hjust = 1.15, size = 2.7, label.padding = unit(0.12, "lines"), fontface = "bold", fill = "#DCE9F5", label.size = 0) +
+    geom_label2(aes(subset = node == n_st, label = "ST/MG"), hjust = 1.15, size = 2.7, label.padding = unit(0.12, "lines"), fontface = "bold", fill = "#FBE7C6", label.size = 0)
   if (level == "species")
     pA <- pA + annotate("text", x = xlim_tree * 0.975, y = clades$ybot - 0.38, label = clades$subgenus, hjust = 1, vjust = 0, size = 4.1, fontface = "bold",
                         colour = colorspace::darken(SUBGENUS_PAL[clades$subgenus], 0.15))
