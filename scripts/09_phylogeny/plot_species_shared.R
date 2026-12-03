@@ -21,7 +21,7 @@ cdb <- read.csv("00_metadata/drep95_Cdb.csv", stringsAsFactors = FALSE) %>% tran
 gt  <- read.delim("00_metadata/gtdbtk_bac120_summary_all_mags.tsv", stringsAsFactors = FALSE) %>%
   transmute(mag_id = user_genome, sample_id = sub("__.*", "", user_genome), genus = sub(";.*", "", sub(".*;g__", "", classification)), gsp = sub(".*;s__", "", classification))
 md_sp <- md %>% transmute(sample_id = as.character(sample_id), host_species = trimws(species_id), country)
-other <- gt %>% inner_join(cdb, by = "mag_id") %>% inner_join(md_sp, by = "sample_id") %>% filter(genus %in% c("Apibacter", "Schmidhempelia")) %>%
+other <- gt %>% inner_join(cdb, by = "mag_id") %>% inner_join(md_sp, by = "sample_id") %>% filter(genus %in% c("Apibacter", "Schmidhempelia", "Bifidobacterium")) %>%
   group_by(genus) %>% mutate(code = paste0(substr(genus, 1, 1), "-C", match(cl, sort(unique(cl[gsp == ""])))),   # codes only for unnamed clusters
                              ani_cluster = ifelse(gsp == "", code, sub("^(\\w)\\w* ", "\\1. ", gsp)), origin = ifelse(gsp == "", "new", "known")) %>% ungroup() %>%
   mutate(subgenus = unname(subgenus_of[host_species])) %>% select(genus, mag_id, ani_cluster, host_species, country, subgenus, origin)
@@ -34,10 +34,12 @@ euler_panel <- function(g) {
   sets <- split(x$ani_cluster, x$country); co <- sets$Colombia; us <- sets$US
   shared <- intersect(co, us); co_only <- setdiff(co, us); us_only <- setdiff(us, co)
   # two circles, proportional-ish: radius ~ sqrt(n)
-  r <- sqrt(c(length(co), length(us))) * 0.42; dd <- 0.55 * (r[1] + r[2])   # overlap grows with shared count
+  r <- pmax(sqrt(c(length(co), length(us))) * 0.42, 0.25); dd <- 0.55 * (r[1] + r[2])   # overlap grows with shared count
   dd <- dd * (1 - 0.5 * length(shared) / max(1, min(length(co), length(us))))
+  if (!length(shared)) dd <- r[1] + r[2] + 0.12                                        # disjoint circles when nothing is shared
   circ <- data.frame(x0 = c(-dd / 2, dd / 2), y0 = 0, r = r, set = c("Colombia", "US"))
-  lab_md <- function(v) if (!length(v)) "" else paste(sapply(v, function(s) { o <- origin[s]; o <- ifelse(is.na(o), "known", o)
+  orig_all <- d %>% distinct(ani_cluster, origin) %>% { setNames(.$origin, .$ani_cluster) }
+  lab_md <- function(v) if (!length(v)) "" else paste(sapply(v, function(s) { o <- orig_all[s]; o <- ifelse(is.na(o), "known", o)
     sprintf("%s%s%s", ifelse(o != "known", "**", ""), ital_sp(s), ifelse(o != "known", "**", "")) }), collapse = "<br>")
   ggplot() + geom_circle(data = circ, aes(x0 = x0, y0 = y0, r = r, fill = set), alpha = 0.35, colour = "grey30", linewidth = 0.5) +
     scale_fill_manual(values = c(Colombia = "#F4A582", US = "#92C5DE"), name = NULL) +
@@ -52,6 +54,12 @@ pA <- (euler_panel("Snodgrassella") | euler_panel("Gilliamella")) +
   plot_annotation(title = "Which symbiont species are there, and are they shared across the isthmus?",
                   subtitle = "Species = FastANI 95 % lineages recovered as MAGs. Bold = new lineages (no described species at >= 95 % ANI).",
                   theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 11, colour = "grey30")))
+pA5 <- (euler_panel("Snodgrassella") | euler_panel("Gilliamella") | euler_panel("Schmidhempelia") | euler_panel("Apibacter") | euler_panel("Bifidobacterium")) +
+  plot_annotation(title = "Few symbiont species cross the isthmus; Colombia adds new lineages",
+                  subtitle = "Species = 95 % ANI clusters recovered as MAGs (core-genome lineages for Snodgrassella / Gilliamella, dRep clusters for the rest). Bold = no described species at 95 % ANI.",
+                  theme = theme(plot.title = element_text(size = 17), plot.subtitle = element_text(size = 11, colour = "grey30")))
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_euler_all.png", pA5, width = 22, height = 5.5, dpi = 200, bg = "white")
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_euler_all.pdf", pA5, width = 22, height = 5.5, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_euler.png", pA, width = 13, height = 6, dpi = 200, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_euler.pdf", pA, width = 13, height = 6, bg = "white")
 
