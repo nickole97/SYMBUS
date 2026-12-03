@@ -3,7 +3,7 @@
 # make a Bombus-only sample-level tree and a one-tip-per-species tree, and build the
 # MAG -> sample -> host-tip link table needed for the cophylogeny test.
 # Run from this directory. Metadata = bombus_sample_metadata_2026.csv (Williams 2008
-# subgenera; NV048 = atratus since 2026-11-30, see 11_cazyme_analysis/*_CHANGELOG.md).
+# subgenera; NV048 = atratus since 2026-11-30, five Pyrobombus = centralis since 2026-12-02, see 11_cazyme_analysis/*_CHANGELOG.md).
 suppressMessages({library(ape); library(dplyr); library(readr); library(ggtree); library(ggplot2)})
 
 tr <- read.tree("00_from_collaborator/iqtree3_output.treefile")
@@ -24,8 +24,10 @@ tips <- tibble(tip = tr_r$tip.label) %>%
          # vosnesenskii ids carry a trailing G in the tree AND in the metadata: keep it
          label_species = ifelse(is_sample, sub("^[A-Za-z]+_(.*)_[0-9A-Z]+$", "\\1", tip), NA)) %>%
   left_join(md, by = "sample_id")
-stopifnot(all(tips$label_species[tips$is_sample & tips$sample_id != "NV048"] ==
-              tips$species[tips$is_sample & tips$sample_id != "NV048"]))
+# samples whose metadata species differs from the collaborator's tip label (re-identified; see CHANGELOG)
+REID <- c("NV048", "202006140954", "202006191514", "202006191500", "202008071531", "202008071558")
+stopifnot(all(tips$label_species[tips$is_sample & !tips$sample_id %in% REID] ==
+              tips$species[tips$is_sample & !tips$sample_id %in% REID]))
 message(sum(tips$is_sample), " sample tips; ", sum(!tips$is_sample), " reference tips")
 write_tsv(tips, "01_rooted/host_tree_tip_table.tsv")
 
@@ -75,7 +77,7 @@ p1 <- p10 +
   scale_colour_manual(values = pal) + scale_shape_manual(values = c(Colombia = 16, US = 17)) +
   geom_treescale(fontsize = 2.5, linesize = 0.4) +
   labs(title = "Bombus host phylogeny, 13 mitochondrial CDS (IQ-TREE 3), one tip per sample",
-       subtitle = "Rooted on Euglossa; Apis and Meliponini dropped; UFboot shown only when < 95; NV048 re-identified as B. atratus") +
+       subtitle = "Rooted on Euglossa; Apis and Meliponini dropped; UFboot shown only when < 95; re-ID labels from the corrected metadata (NV048 -> atratus; 5 Pyrobombus -> centralis)") +
   theme_tree2() + theme(legend.position = "right") + xlab("branch length: substitutions per site") + xlim(0, max(node.depth.edgelength(tr_b)) * 1.5)
 ggsave("01_rooted/host_tree_bombus_samples.pdf", p1, width = 10, height = 16)
 ggsave("01_rooted/host_tree_bombus_samples.png", p1, width = 10, height = 16, dpi = 200)

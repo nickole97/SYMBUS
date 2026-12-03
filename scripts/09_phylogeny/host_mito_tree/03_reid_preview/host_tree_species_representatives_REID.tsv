@@ -2,7 +2,7 @@ species	subgenus	country	representative_sample	term_len	reid
 atratus	Thoracobombus	Colombia	NV036	2.0889e-6	FALSE
 bifarius	Pyrobombus	US	202006141025	0.0353655708	FALSE
 bifarius_nearcticus	Pyrobombus	US	202007251343	4.824859e-4	FALSE
-centralis	Pyrobombus	US	202006191500	2.4165e-6	TRUE
+centralis	Pyrobombus	US	202006191500	2.4165e-6	FALSE
 fervidus	Thoracobombus	US	202006191005	1.0016e-6	FALSE
 flavifrons_dimidiatus	Pyrobombus	US	202007230957	0	FALSE
 flavifrons_flavifrons	Pyrobombus	US	202006141000	1.0016e-6	FALSE

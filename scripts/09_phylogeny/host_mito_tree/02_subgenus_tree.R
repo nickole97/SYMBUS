@@ -155,11 +155,11 @@ if (file.exists(f07)) {
   # 2007 labels are truncated to 9 characters; map our species to them
   map07 <- c(atratus = "atratus", bifarius = "bifarius", bifarius_nearcticus = NA, fervidus = "fervidus",
              flavifrons_dimidiatus = NA, flavifrons_flavifrons = "flavifron", funebris = "funebris",
-             griseocollis = "griseocol", hortulanus = "hortulanu", huntii = "huntii", insularis = "insularis",
+             griseocollis = "griseocol", hortulanus = "hortulanu", huntii = "huntii", insularis = "insularis", centralis = "centralis",
              mixtus = "mixtus", morrisoni = "morrisoni", nevadensis = "nevadensi", pensylvanicus = "pensylv1",
              robustus = "robustus", rubicundus = "rubicundu", rufocinctus = "rufocinct", sonorus = "sonorusAz",
              sylvicola = "sylvicola", vandykei = "vandykei", vosnesenskii = "vosnesens")
-  map07 <- map07[!is.na(map07)]
+  map07 <- map07[!is.na(map07) & names(map07) %in% tr_s$tip.label]   # only species present in OUR current species tree
   stopifnot(all(map07 %in% t07$tip.label))
   t07p <- drop.tip(t07, setdiff(t07$tip.label, map07)); t07p$tip.label <- names(map07)[match(t07p$tip.label, map07)]
   t07p <- root(t07p, outgroup = "nevadensis", resolve.root = TRUE)   # Bombias basal in both

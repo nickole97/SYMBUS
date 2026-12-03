@@ -27,7 +27,7 @@ NV059,2024,0317,Thoracobombus,atratus,high,atratus-worker,Colombia,Antioquia ,En
 202006141434,2020,0614,Pyrobombus,flavifrons_flavifrons,moderate,put-flav-flav-queen,US,Moab_UT,La_Sals,Burro pass meadow,MantiLaSal_NF,,38.49331,-109.22144,3178,TJH,queen,Whole in 95pct EtOH,Pyrobombus
 202006141000,2020,0614,Pyrobombus,flavifrons_flavifrons,moderate,put-flav-flav-queen,US,Moab_UT,La_Sals,Clark lake trail,MantiLaSal_NF,,38.49788,-109.26657,2873,TJH,queen,Whole in 95pct EtOH,Pyrobombus
 202006141004,2020,0614,Pyrobombus,flavifrons_flavifrons,moderate,put-flav-flav-queen,US,Moab_UT,La_Sals,Clark lake trail,MantiLaSal_NF,,38.49788,-109.26657,2873,TJH,queen,Whole in 95pct EtOH,Pyrobombus
-202006140954,2020,0614,Pyrobombus,huntii,moderate,put-huntii-queen-sm,US,Moab_UT,La_Sals,Clark lake trail,MantiLaSal_NF,,38.49788,-109.26657,2873,TJH,queen,Whole in 95pct EtOH,Pyrobombus
+202006140954,2020,0614,Pyrobombus,centralis,revised_molecular,put-huntii-queen-sm,US,Moab_UT,La_Sals,Clark lake trail,MantiLaSal_NF,,38.49788,-109.26657,2873,TJH,queen,Whole in 95pct EtOH,Pyrobombus
 202006140952,2020,0614,Psithyrus,insularis,high,put-insularis-female,US,Moab_UT,La_Sals,Clark lake trail,MantiLaSal_NF,,38.49788,-109.26657,2873,TJH,female_cuckoo,Whole in 95pct EtOH,Psithyrus
 202006141241,2020,0614,Bombias,nevadensis,moderate,put-nevadensis-worker,US,Moab_UT,La_Sals,Trailside meadow 1,MantiLaSal_NF,,38.48878,-109.24425,3099,TJH,worker,Whole in 95pct EtOH,Bombias
 202006141411,2020,0614,Bombias,nevadensis,moderate,put-nevadensis-worker,US,Moab_UT,La_Sals,Burro pass meadow,MantiLaSal_NF,,38.49331,-109.22144,3178,TJH,worker,Whole in 95pct EtOH,Bombias
@@ -47,8 +47,8 @@ NV059,2024,0317,Thoracobombus,atratus,high,atratus-worker,Colombia,Antioquia ,En
 202006191520,2020,0619,Thoracobombus,fervidus,high,put-ferv-worker-1,US,ShowalterMtn_UT,Buckskin_Road, ,Dixie_NF,,37.97569,-112.57359,2367,TJH,worker,Whole in 95pct EtOH,Fervidobombus
 202006191502,2020,0619,Pyrobombus,huntii,moderate,put-huntii-queen-lg,US,ShowalterMtn_UT,Buckskin_Road,,Dixie_NF,,37.97569,-112.57359,2367,TJH,queen,Whole in 95pct EtOH,Pyrobombus
 202006191503,2020,0619,Pyrobombus,huntii,moderate,put-huntii-queen-lg,US,ShowalterMtn_UT,Buckskin_Road,,Dixie_NF,,37.97569,-112.57359,2367,TJH,queen,Whole in 95pct EtOH,Pyrobombus
-202006191514,2020,0619,Pyrobombus,huntii,moderate,put-huntii-queen-sm,US,ShowalterMtn_UT,Buckskin_Road, ,Dixie_NF,,37.97569,-112.57359,2367,TJH,queen,Whole in 95pct EtOH,Pyrobombus
-202006191500,2020,0619,Pyrobombus,mixtus,moderate,put-mixtus-worker,US,ShowalterMtn_UT,Buckskin_Road, ,Dixie_NF,,37.97569,-112.57359,2367,TJH,worker,Whole in 95pct EtOH,Pyrobombus
+202006191514,2020,0619,Pyrobombus,centralis,revised_molecular,put-huntii-queen-sm,US,ShowalterMtn_UT,Buckskin_Road, ,Dixie_NF,,37.97569,-112.57359,2367,TJH,queen,Whole in 95pct EtOH,Pyrobombus
+202006191500,2020,0619,Pyrobombus,centralis,revised_molecular,put-mixtus-worker,US,ShowalterMtn_UT,Buckskin_Road, ,Dixie_NF,,37.97569,-112.57359,2367,TJH,worker,Whole in 95pct EtOH,Pyrobombus
 202006231015,2020,0623,Thoracobombus,fervidus,high,put-ferv-worker-2,US,Reno_NV,Woodchuck_Circle_Rd, ,public,,39.49522,-119.89122,1505,F_Muth,worker,Whole in 95pct EtOH,Fervidobombus
 202006231018,2020,0623,Thoracobombus,fervidus,high,put-ferv-worker-2,US,Reno_NV,Woodchuck_Circle_Rd, ,public,,39.49522,-119.89122,1505,F_Muth,worker,Whole in 95pct EtOH,Fervidobombus
 202006231021,2020,0623,Cullumanobombus,morrisoni,high,morrisoni-worker,US,Reno_NV,Woodchuck_Circle_Rd,,public,,39.49522,-119.89122,1505,F_Muth,worker,Whole in 95pct EtOH,Separatobombus
@@ -71,8 +71,8 @@ NV059,2024,0317,Thoracobombus,atratus,high,atratus-worker,Colombia,Antioquia ,En
 202008061632,2020,0806,Thoracobombus,fervidus,high,put-ferv-worker-1,US,Flagstaff_AZ,Hwy_180,Parking lot,Coconino_NF,,35.26455,-111.70477,2247,TJH,worker,Whole in 95pct EtOH,Fervidobombus
 202008061638,2020,0806,Thoracobombus,fervidus,high,put-ferv-worker-1,US,Flagstaff_AZ,Hwy_180,Parking lot,Coconino_NF,,35.26455,-111.70477,2247,TJH,worker,Whole in 95pct EtOH,Fervidobombus
 202008071556,2020,0807,Thoracobombus,fervidus,high,put-ferv-worker-1,US,Flagstaff_AZ,Lockett_Meadow, ,Coconino_NF,,35.3592,-111.62019,2607,TJH,worker,Whole in 95pct EtOH,Fervidobombus
-202008071531,2020,0807,Pyrobombus,flavifrons_flavifrons,moderate,put-flav-flav-worker,US,Flagstaff_AZ,Lockett_Meadow, ,Coconino_NF,,35.3592,-111.62019,2607,TJH,worker,Whole in 95pct EtOH,Pyrobombus
-202008071558,2020,0807,Pyrobombus,flavifrons_flavifrons,moderate,put-flav-flav-worker,US,Flagstaff_AZ,Lockett_Meadow,,Coconino_NF,,35.3592,-111.62019,2607,TJH,worker,Whole in 95pct EtOH,Pyrobombus
+202008071531,2020,0807,Pyrobombus,centralis,revised_molecular,put-flav-flav-worker,US,Flagstaff_AZ,Lockett_Meadow, ,Coconino_NF,,35.3592,-111.62019,2607,TJH,worker,Whole in 95pct EtOH,Pyrobombus
+202008071558,2020,0807,Pyrobombus,centralis,revised_molecular,put-flav-flav-worker,US,Flagstaff_AZ,Lockett_Meadow,,Coconino_NF,,35.3592,-111.62019,2607,TJH,worker,Whole in 95pct EtOH,Pyrobombus
 202008071537,2020,0807,Pyrobombus,huntii,moderate,put-huntii-worker,US,Flagstaff_AZ,Lockett_Meadow, ,Coconino_NF,,35.3592,-111.62019,2607,TJH,worker,Whole in 95pct EtOH,Pyrobombus
 202008071541,2020,0807,Pyrobombus,huntii,moderate,put-huntii-worker,US,Flagstaff_AZ,Lockett_Meadow, ,Coconino_NF,,35.3592,-111.62019,2607,TJH,worker,Whole in 95pct EtOH,Pyrobombus
 202008080859,2020,0808,Pyrobombus,huntii,moderate,put-huntii-worker,US,Flagstaff_AZ,Hwy_89_Roadside,Cleome patch 1,Coconino_NF,,35.314,-111.54225,2044,TJH,worker,Whole in 95pct EtOH,Pyrobombus
@@ -96,19 +96,19 @@ NV059,2024,0317,Thoracobombus,atratus,high,atratus-worker,Colombia,Antioquia ,En
 202009160713,2020,0916,Thoracobombus,pensylvanicus,high,pensyl-worker,US,Austin_TX,Mueller_Development,,public,,30.28985,-97.7001,173,TJH,worker,Whole in 95pct EtOH,Fervidobombus
 202009160716,2020,0916,Thoracobombus,pensylvanicus,high,pensyl-worker,US,Austin_TX,Mueller_Development,,public,,30.28985,-97.7001,173,TJH,worker,Whole in 95pct EtOH,Fervidobombus
 202009160718,2020,0916,Thoracobombus,pensylvanicus,high,pensyl-worker,US,Austin_TX,Mueller_Development,,public,,30.28985,-97.7001,173,TJH,worker,Whole in 95pct EtOH,Fervidobombus
-202203161048G,2022,0316,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202204121034G,2022,0412,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202204261031G,2022,0426,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202205261050G,2022,0526,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202206071034G,2022,0607,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202206071041G,2022,0607,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202206231027G,2022,0623,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202207201102G,2022,0720,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202207201108G,2022,0720,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202208031017G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202208031026G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202208031036G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202208031038G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202208170919G,2022,0817,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202208170928G,2022,0817,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
-202208171107G,2022,0817,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,,,,,,,,,worker,,Pyrobombus
+202203161048G,2022,0316,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202204121034G,2022,0412,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202204261031G,2022,0426,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202205261050G,2022,0526,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202206071034G,2022,0607,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202206071041G,2022,0607,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202206231027G,2022,0623,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202207201102G,2022,0720,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202207201108G,2022,0720,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202208031017G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202208031026G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202208031036G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202208031038G,2022,0803,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202208170919G,2022,0817,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202208170928G,2022,0817,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
+202208171107G,2022,0817,Pyrobombus,vosnesenskii,high,,US,Laguna_CA,Niguel_Botanical_Preserve,,,,33.529818,-117.708409,,,worker,,Pyrobombus
