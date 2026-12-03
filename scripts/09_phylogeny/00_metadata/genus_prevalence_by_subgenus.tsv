@@ -4,58 +4,43 @@ Cullumanobombus	Snodgrassella	35	17	0.485714285714286
 Cullumanobombus	Apibacter	35	18	0.514285714285714
 Cullumanobombus	Schmidhempelia	35	13	0.371428571428571
 Cullumanobombus	Apilactobacillus	35	0	0
-Cullumanobombus	Enterobacter	35	0	0
+Cullumanobombus	other / unclassified	35	2	0.0571428571428571
 Cullumanobombus	Bombiscardovia	35	3	0.0857142857142857
-Cullumanobombus	Arsenophonus	35	0	0
 Cullumanobombus	Bifidobacterium	35	2	0.0571428571428571
-Cullumanobombus	unclassified genus	35	2	0.0571428571428571
 Cullumanobombus	Lactobacillus	35	0	0
-Cullumanobombus	Fructobacillus	35	0	0
 Thoracobombus	Gilliamella	30	27	0.9
 Thoracobombus	Snodgrassella	30	28	0.933333333333333
 Thoracobombus	Apibacter	30	3	0.1
 Thoracobombus	Schmidhempelia	30	4	0.133333333333333
 Thoracobombus	Apilactobacillus	30	10	0.333333333333333
-Thoracobombus	Enterobacter	30	1	0.0333333333333333
+Thoracobombus	other / unclassified	30	3	0.1
 Thoracobombus	Bombiscardovia	30	0	0
-Thoracobombus	Arsenophonus	30	0	0
 Thoracobombus	Bifidobacterium	30	6	0.2
-Thoracobombus	unclassified genus	30	0	0
 Thoracobombus	Lactobacillus	30	0	0
-Thoracobombus	Fructobacillus	30	2	0.0666666666666667
 Pyrobombus	Gilliamella	45	8	0.177777777777778
 Pyrobombus	Snodgrassella	45	8	0.177777777777778
 Pyrobombus	Apibacter	45	0	0
 Pyrobombus	Schmidhempelia	45	13	0.288888888888889
 Pyrobombus	Apilactobacillus	45	1	0.0222222222222222
-Pyrobombus	Enterobacter	45	0	0
+Pyrobombus	other / unclassified	45	4	0.0888888888888889
 Pyrobombus	Bombiscardovia	45	6	0.133333333333333
-Pyrobombus	Arsenophonus	45	2	0.0444444444444444
 Pyrobombus	Bifidobacterium	45	9	0.2
-Pyrobombus	unclassified genus	45	0	0
 Pyrobombus	Lactobacillus	45	0	0
-Pyrobombus	Fructobacillus	45	2	0.0444444444444444
 Psithyrus	Gilliamella	1	0	0
 Psithyrus	Snodgrassella	1	0	0
 Psithyrus	Apibacter	1	0	0
 Psithyrus	Schmidhempelia	1	0	0
 Psithyrus	Apilactobacillus	1	0	0
-Psithyrus	Enterobacter	1	0	0
+Psithyrus	other / unclassified	1	0	0
 Psithyrus	Bombiscardovia	1	0	0
-Psithyrus	Arsenophonus	1	0	0
 Psithyrus	Bifidobacterium	1	0	0
-Psithyrus	unclassified genus	1	0	0
 Psithyrus	Lactobacillus	1	1	1
-Psithyrus	Fructobacillus	1	0	0
 Bombias	Gilliamella	2	2	1
 Bombias	Snodgrassella	2	1	0.5
 Bombias	Apibacter	2	2	1
 Bombias	Schmidhempelia	2	0	0
 Bombias	Apilactobacillus	2	0	0
-Bombias	Enterobacter	2	0	0
+Bombias	other / unclassified	2	0	0
 Bombias	Bombiscardovia	2	0	0
-Bombias	Arsenophonus	2	0	0
 Bombias	Bifidobacterium	2	0	0
-Bombias	unclassified genus	2	0	0
 Bombias	Lactobacillus	2	0	0
-Bombias	Fructobacillus	2	0	0

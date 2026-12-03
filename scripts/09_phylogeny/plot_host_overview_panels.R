@@ -16,17 +16,17 @@ md <- read.csv("../11_cazyme_analysis/bombus_sample_metadata_2026.csv", stringsA
   transmute(sample_id = as.character(sample_id), species = trimws(species_id), subgenus = trimws(subgenus), country, area = trimws(area))
 gt <- read.delim("00_metadata/gtdbtk_bac120_summary_all_mags.tsv", stringsAsFactors = FALSE) %>%
   transmute(mag_id = user_genome, sample_id = sub("__.*", "", user_genome),
-            genus = sub(";.*", "", sub(".*;g__", "", classification)), genus = ifelse(genus == "", "unclassified genus", genus))
+            genus = sub(";.*", "", sub(".*;g__", "", classification)),
+            genus = ifelse(genus %in% c("", "Enterobacter", "Arsenophonus", "Fructobacillus"), "other / unclassified", genus))   # 1-MAG genera + unclassified pooled (10 categories)
 gi <- read.delim("~/Desktop/Ch2/inStrain/all_genome_info.tsv", stringsAsFactors = FALSE) %>% mutate(sample = as.character(sample)) %>%
   left_join(gt %>% select(mag_id, genus), by = c("genome" = "mag_id"))
 stopifnot(!any(is.na(gi$genus)))
 sub_order <- c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias")
-# genus colours: Tableau-like soft set (Nickole's choice, 2026-12-03). Snodgrassella red and Gilliamella blue are the
-# genus signature hues, shared with GENUS_PAL (Floria matrices); the rest are the other Tableau-10 pairs.
-genus_pal <- c(Snodgrassella = "#E15759", Gilliamella = "#4E79A7", Schmidhempelia = "#59A14F", Apibacter = "#B07AA1",
-               Bifidobacterium = "#F28E2B", Bombiscardovia = "#FFBE7D", Apilactobacillus = "#8CD17D", Bombilactobacillus = "#D4A6C8",
-               Lactobacillus = "#A0CBE8", Fructobacillus = "#FF9D9A", Enterobacter = "#9D7660", Arsenophonus = "#F1CE63",
-               "unclassified genus" = "#BAB0AC")
+# genus colours: Observable 10 (Nickole's choice 2026-12-03; see old.observablehq.com/blog/crafting-data-colors),
+# 1-MAG genera and unclassified pooled into one grey so that only 10 categories remain.
+genus_pal <- c(Snodgrassella = "#ff725c", Gilliamella = "#4269d0", Schmidhempelia = "#3ca951", Apibacter = "#a463f2",
+               Bifidobacterium = "#efb118", Bombiscardovia = "#9c6b4e", Apilactobacillus = "#6cc5b0", Bombilactobacillus = "#ff8ab7",
+               Lactobacillus = "#97bbf5", "other / unclassified" = "#9498a0")
 
 one <- function(level) {
   key <- if (level == "species") "species" else "subgenus"
@@ -39,18 +39,18 @@ one <- function(level) {
   clades <- td %>% group_by(subgenus) %>% summarise(tips = list(row), .groups = "drop") %>%
     mutate(node = sapply(tips, function(tp) if (length(tp) == 1) which(tr$tip.label == tp) else getMRCA(tr, tp)))
   yr <- p0$data %>% filter(isTip) %>% group_by(subgenus) %>% summarise(ytop = max(y), ybot = min(y), .groups = "drop")   # subgenus already attached by %<+%
-  clades <- clades %>% left_join(yr, by = "subgenus")
+  clades <- clades %>% left_join(yr, by = "subgenus") %>% arrange(desc(ytop))   # tree order, so grey bands alternate between neighbours
   pA <- p0
   for (i in seq_len(nrow(clades)))
-    pA <- pA + geom_hilight(node = clades$node[i], fill = SUBGENUS_PAL[[clades$subgenus[i]]], alpha = 0.18, extend = xlim_tree, to.bottom = TRUE)
-  pA <- pA + geom_tippoint(aes(fill = subgenus), shape = 21, size = 2.8, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
+    pA <- pA + geom_hilight(node = clades$node[i], fill = c("grey88", "grey95")[(i %% 2) + 1], alpha = 1, extend = xlim_tree, to.bottom = TRUE)   # hue is reserved for bacterial genera in this figure
+  pA <- pA + geom_tippoint(shape = 21, fill = "grey35", size = 2.6, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
     tiplab_md(p0, "lab", offset = xmax * 0.04, size = 3.9) +
     scale_fill_manual(values = SUBGENUS_PAL) +
     geom_treescale(x = xmax * 0.03, y = 1.2, width = 0.02, fontsize = 3.3, linesize = 0.4, label = "0.02 subs/site") +
     theme_tree() + theme(legend.position = "none") + xlim(0, xlim_tree)
   if (level == "species")
     pA <- pA + annotate("text", x = xlim_tree * 0.99, y = clades$ybot - 0.38, label = clades$subgenus, hjust = 1, vjust = 0, size = 4.1, fontface = "bold",
-                        colour = colorspace::darken(SUBGENUS_PAL[clades$subgenus], 0.3))
+                        colour = "grey25")
   # ── B. bees per country ──
   cnt <- md %>% group_by(row, country) %>% summarise(n = n(), areas = n_distinct(area), .groups = "drop") %>%
     mutate(txt = as.character(n), country = factor(ifelse(country == "Colombia", "COL", country), c("COL", "US")))   # row stays character: aplot aligns it to the tree tips
@@ -77,7 +77,7 @@ one <- function(level) {
   prev <- prev %>% mutate(genus = factor(genus, gorder))
   pD <- ggplot(prev, aes(x = genus, y = row, fill = prev)) + geom_tile(colour = "white", linewidth = 0.6) +
     scale_fill_gradient(low = "grey97", high = "#252422", limits = c(0, 1), name = "Prevalence") +
-    labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host\nin which >= 1 inStrain reference genome of\nthe genus is detected (breadth >= %.1f;\n31 dereplicated genomes, %d genera).", BREADTH_MIN, n_distinct(gi$genus))) +
+    labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host\nin which >= 1 inStrain reference genome of\nthe genus is detected (breadth >= %.1f;\n31 dereplicated genomes; 1-MAG genera pooled).", BREADTH_MIN)) +
     theme_minimal(base_size = 13) +
     theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 70, hjust = 1, vjust = 1, face = "italic", size = 11), panel.grid = element_blank(), legend.position = "right",
           plot.caption = element_text(hjust = 0, size = 9.5, colour = "grey30"), plot.margin = margin(5, 5, 5, 2))
