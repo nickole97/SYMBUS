@@ -23,7 +23,7 @@
 suppressMessages({library(ape); library(dplyr); library(readr); library(tidyr); library(ggtree); library(ggplot2); library(phytools)})
 args <- commandArgs(trailingOnly = TRUE); tree_name <- if (length(args)) args[1] else "snod_v5"
 set.seed(20261201)
-NPERM <- 999; NSHUF <- if (length(args) > 1) as.integer(args[2]) else 100; MIN_MAGS <- 7; MIN_HOSTS <- 3; R_CUT <- 0.75; P_CUT <- 0.01
+NPERM <- 999; NSHUF <- if (length(args) > 1) as.integer(args[2]) else 1000; MIN_MAGS <- 7; MIN_HOSTS <- 3; R_CUT <- 0.75; P_CUT <- 0.01
 here <- normalizePath(".")
 outdir <- file.path(here, tree_name); dir.create(outdir, showWarnings = FALSE)
 

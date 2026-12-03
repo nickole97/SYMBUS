@@ -1,5 +1,5 @@
 Snodgrassella (snod_v5): 52 MAGs, 11 host species, 14 nodes tested
 observed significant nodes (R > 0.75 & p < 0.01): 2  (p < 0.05 only: 13)
-second-order null (host labels shuffled 100 times): mean 0.35, max 2 significant nodes  (p < 0.05: mean 10.39)
-observed / expected = 5.7 ; empirical P(null >= observed) = 0.059
+second-order null (host labels shuffled 1000 times): mean 0.38, max 4 significant nodes  (p < 0.05: mean 10.08)
+observed / expected = 5.3 ; empirical P(null >= observed) = 0.039
 
