@@ -21,11 +21,12 @@ gi <- read.delim("~/Desktop/Ch2/inStrain/all_genome_info.tsv", stringsAsFactors 
   left_join(gt %>% select(mag_id, genus), by = c("genome" = "mag_id"))
 stopifnot(!any(is.na(gi$genus)))
 sub_order <- c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias")
-# genus order and colours: Snod / Gilli signature colours, the rest muted
-genus_pal <- c(Snodgrassella = GENUS_PAL[["Snodgrassella"]], Gilliamella = GENUS_PAL[["Gilliamella"]], Schmidhempelia = "#8C8C3C",
-               Apibacter = "#B48EAD", Bifidobacterium = "#D7B86E", Apilactobacillus = "#7FB8A4", Bombilactobacillus = "#5E8C61",
-               Lactobacillus = "#A3C4BC", Fructobacillus = "#C9A27E", Bombiscardovia = "#E0C27F", Enterobacter = "#9E9E9E",
-               Arsenophonus = "#6E6E6E", "unclassified genus" = "#D0D0D0")
+# genus colours: ColorBrewer "Paired" (Nickole's choice, 2026-12-02). The two focal genera take the strong members
+# of the red and blue pairs (Snodgrassella red, Gilliamella blue = the genus signature hues); the rest the other pairs.
+genus_pal <- c(Snodgrassella = "#E31A1C", Gilliamella = "#1F78B4", Schmidhempelia = "#33A02C", Apibacter = "#6A3D9A",
+               Bifidobacterium = "#FF7F00", Bombiscardovia = "#FDBF6F", Apilactobacillus = "#B2DF8A", Bombilactobacillus = "#CAB2D6",
+               Lactobacillus = "#A6CEE3", Fructobacillus = "#FB9A99", Enterobacter = "#B15928", Arsenophonus = "#FFFF99",
+               "unclassified genus" = "#D9D9D9")
 
 one <- function(level) {
   key <- if (level == "species") "species" else "subgenus"
