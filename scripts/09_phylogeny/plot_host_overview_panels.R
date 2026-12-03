@@ -34,6 +34,10 @@ one <- function(level) {
   md$row <- md[[key]]
   # ── A. tree: each subgenus clade shaded in its colour, name written at the top-right of the block (no legend) ──
   td <- md %>% distinct(row, subgenus) %>% mutate(lab = if (level == "species") sprintf("<i>B. %s</i>", row) else sprintf("<span style='color:%s'>**%s**</span>", colorspace::darken(SUBGENUS_PAL[row], 0.15), row))
+  # tips: filled grey = sampled in the US, hollow = sampled in Colombia (each species comes from one country;
+  # collapsed subgenera with both countries stay filled)
+  ctry <- md %>% group_by(row) %>% summarise(col_only = all(country == "Colombia"), .groups = "drop")
+  td <- td %>% left_join(ctry, by = "row") %>% mutate(tipfill = ifelse(col_only, "white", "grey35"))
   p0 <- ggtree(tr, linewidth = 0.5) %<+% td
   xmax <- max(node.depth.edgelength(tr)); xlim_tree <- xmax * (if (level == "species") 1.6 else 1.35)
   clades <- td %>% group_by(subgenus) %>% summarise(tips = list(row), .groups = "drop") %>%
@@ -46,9 +50,9 @@ one <- function(level) {
   # subgenus colour kept as a thin strip at the right edge of each grey block (bee colour guide, small ink)
   pA <- pA + annotate("rect", xmin = xlim_tree * 0.985, xmax = xlim_tree, ymin = yr$ybot[match(clades$subgenus, yr$subgenus)] - 0.5,
                       ymax = clades$ytop + 0.5, fill = SUBGENUS_PAL[clades$subgenus])
-  pA <- pA + geom_tippoint(aes(fill = subgenus), shape = 21, size = 2.8, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
+  pA <- pA + geom_tippoint(aes(fill = tipfill), shape = 21, size = 2.8, colour = "grey25", stroke = 0.6, show.legend = FALSE) +
     tiplab_md(p0, "lab", offset = xmax * 0.04, size = 3.9) +
-    scale_fill_manual(values = SUBGENUS_PAL) +
+    scale_fill_identity() +
     geom_treescale(x = xmax * 0.03, y = 1.2, width = 0.02, fontsize = 3.3, linesize = 0.4, label = "0.02 subs/site") +
     theme_tree() + theme(legend.position = "none") + xlim(0, xlim_tree)
   # deepest split of Bombus (Williams et al. 2026): long-tongued/long-faced vs short-tongued/medium-faced
