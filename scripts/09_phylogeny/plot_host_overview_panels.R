@@ -76,7 +76,7 @@ one <- function(level) {
   gorder <- prev %>% group_by(genus) %>% summarise(m = mean(prev)) %>% arrange(-m) %>% pull(genus)
   prev <- prev %>% mutate(genus = factor(genus, gorder))
   pD <- ggplot(prev, aes(x = genus, y = row, fill = prev)) + geom_tile(colour = "white", linewidth = 0.6) +
-    scale_fill_gradient(low = "grey97", high = "grey50", limits = c(0, 1), name = "Prevalence") +
+    scale_fill_gradient(low = "grey97", high = "#252422", limits = c(0, 1), name = "Prevalence") +
     labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host in which >= 1 inStrain reference\ngenome of the genus is detected (breadth >= %.1f; 31 dereplicated genomes, %d genera).", BREADTH_MIN, n_distinct(gi$genus))) +
     theme_minimal(base_size = 10) +
     theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1, face = "italic", size = 8.5), panel.grid = element_blank(), legend.position = "right",
