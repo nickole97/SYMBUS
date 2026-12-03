@@ -46,11 +46,16 @@ one <- function(level) {
   # subgenus colour kept as a thin strip at the right edge of each grey block (bee colour guide, small ink)
   pA <- pA + annotate("rect", xmin = xlim_tree * 0.985, xmax = xlim_tree, ymin = yr$ybot[match(clades$subgenus, yr$subgenus)] - 0.5,
                       ymax = clades$ytop + 0.5, fill = SUBGENUS_PAL[clades$subgenus])
-  pA <- pA + geom_tippoint(shape = 21, fill = "grey35", size = 2.6, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
+  pA <- pA + geom_tippoint(aes(fill = subgenus), shape = 21, size = 2.8, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
     tiplab_md(p0, "lab", offset = xmax * 0.04, size = 3.9) +
     scale_fill_manual(values = SUBGENUS_PAL) +
     geom_treescale(x = xmax * 0.03, y = 1.2, width = 0.02, fontsize = 3.3, linesize = 0.4, label = "0.02 subs/site") +
     theme_tree() + theme(legend.position = "none") + xlim(0, xlim_tree)
+  # deepest split of Bombus (Williams et al. 2026): long-tongued/long-faced vs short-tongued/medium-faced
+  tips_of <- function(sgs) td$row[td$subgenus %in% sgs]
+  n_lt <- getMRCA(tr, tips_of(c("Psithyrus", "Thoracobombus"))); n_st <- getMRCA(tr, tips_of(c("Pyrobombus", "Cullumanobombus")))
+  pA <- pA + geom_label2(aes(subset = node == n_lt, label = "LT/LG"), hjust = 1.15, size = 3.6, fontface = "bold", fill = "#DCE9F5", label.size = 0) +
+    geom_label2(aes(subset = node == n_st, label = "ST/MG"), hjust = 1.15, size = 3.6, fontface = "bold", fill = "#FBE7C6", label.size = 0)
   if (level == "species")
     pA <- pA + annotate("text", x = xlim_tree * 0.975, y = clades$ybot - 0.38, label = clades$subgenus, hjust = 1, vjust = 0, size = 4.1, fontface = "bold",
                         colour = colorspace::darken(SUBGENUS_PAL[clades$subgenus], 0.15))
