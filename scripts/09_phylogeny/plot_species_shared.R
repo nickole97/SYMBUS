@@ -74,13 +74,13 @@ bip_panel <- function(g) {
            labcol = ifelse(present, "black", "grey55"))
   ggraph(gr, layout = "manual", x = nodes$x, y = nodes$y) +
     geom_edge_diagonal(aes(edge_width = n), colour = "grey35", alpha = 0.55, lineend = "round", strength = 1, n = 200, flipped = TRUE) +
-    scale_edge_width(range = c(0.7, 5), breaks = c(1, 5, 10), limits = c(1, 20), guide = "none") +
-    geom_node_point(data = filter(nodes, type == "host"), aes(x = x, y = y), shape = 21, size = 5.2, fill = filter(nodes, type == "host")$fill, colour = filter(nodes, type == "host")$edge_col, stroke = 0.5) +
-    geom_node_point(data = filter(nodes, type == "symbiont"), aes(x = x, y = y), shape = 22, size = 5.2, fill = filter(nodes, type == "symbiont")$fill, colour = "grey25", stroke = 0.5) +
-    geom_richtext(data = nodes, aes(x = x + ifelse(type == "host", -0.06, 0.06), y = y, label = lab, hjust = ifelse(type == "host", 1, 0)),
-                  colour = nodes$labcol, size = 3.7, fill = NA, label.colour = NA, label.padding = unit(0, "pt")) +
-    annotate("richtext", x = c(0, 1), y = 1.09, label = c("**Host species**", sprintf("***%s*** **species / lineages**", g)), size = 4.2, fill = NA, label.colour = NA) +
-    coord_cartesian(xlim = c(-0.65, 1.65), ylim = c(-0.04, 1.13), clip = "off") + theme_void()
+    scale_edge_width(range = c(0.8, 6), breaks = c(1, 5, 10), limits = c(1, 20), guide = "none") +
+    geom_node_point(data = filter(nodes, type == "host"), aes(x = x, y = y), shape = 21, size = 7, fill = filter(nodes, type == "host")$fill, colour = filter(nodes, type == "host")$edge_col, stroke = 0.5) +
+    geom_node_point(data = filter(nodes, type == "symbiont"), aes(x = x, y = y), shape = 22, size = 7, fill = filter(nodes, type == "symbiont")$fill, colour = "grey25", stroke = 0.5) +
+    geom_richtext(data = nodes, aes(x = x + ifelse(type == "host", -0.075, 0.075), y = y, label = lab, hjust = ifelse(type == "host", 1, 0)),
+                  colour = nodes$labcol, size = 4.8, fill = NA, label.colour = NA, label.padding = unit(0, "pt")) +
+    annotate("richtext", x = c(0, 1), y = 1.09, label = c("**Host species**", sprintf("***%s*** **species / lineages**", g)), size = 5.2, fill = NA, label.colour = NA) +
+    coord_cartesian(xlim = c(-0.75, 1.75), ylim = c(-0.04, 1.13), clip = "off") + theme_void()
 }
 # graphic legends (built from dummy plots, one box per variable)
 leg_of <- function(p) cowplot::get_legend(p + theme(legend.position = "bottom", legend.title = element_text(face = "bold", size = 11), legend.text = element_text(size = 10),
