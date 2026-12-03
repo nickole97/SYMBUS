@@ -33,7 +33,7 @@ one <- function(level) {
   tr <- read.tree(if (level == "species") "host_mito_tree/01_rooted/host_tree_bombus_species.nwk" else "host_mito_tree/01_rooted/host_tree_subgenera.nwk")
   md$row <- md[[key]]
   # ── A. tree: each subgenus clade shaded in its colour, name written at the top-right of the block (no legend) ──
-  td <- md %>% distinct(row, subgenus) %>% mutate(lab = if (level == "species") sprintf("<i>B. %s</i>", row) else sprintf("**%s**", row))
+  td <- md %>% distinct(row, subgenus) %>% mutate(lab = if (level == "species") sprintf("<i>B. %s</i>", row) else sprintf("<span style='color:%s'>**%s**</span>", colorspace::darken(SUBGENUS_PAL[row], 0.15), row))
   p0 <- ggtree(tr, linewidth = 0.5) %<+% td
   xmax <- max(node.depth.edgelength(tr)); xlim_tree <- xmax * (if (level == "species") 1.6 else 1.35)
   clades <- td %>% group_by(subgenus) %>% summarise(tips = list(row), .groups = "drop") %>%
@@ -43,14 +43,17 @@ one <- function(level) {
   pA <- p0
   for (i in seq_len(nrow(clades)))
     pA <- pA + geom_hilight(node = clades$node[i], fill = c("grey88", "grey95")[(i %% 2) + 1], alpha = 1, extend = xlim_tree, to.bottom = TRUE)   # hue is reserved for bacterial genera in this figure
+  # subgenus colour kept as a thin strip at the right edge of each grey block (bee colour guide, small ink)
+  pA <- pA + annotate("rect", xmin = xlim_tree * 0.985, xmax = xlim_tree, ymin = yr$ybot[match(clades$subgenus, yr$subgenus)] - 0.5,
+                      ymax = clades$ytop + 0.5, fill = SUBGENUS_PAL[clades$subgenus])
   pA <- pA + geom_tippoint(shape = 21, fill = "grey35", size = 2.6, colour = "grey20", stroke = 0.3, show.legend = FALSE) +
     tiplab_md(p0, "lab", offset = xmax * 0.04, size = 3.9) +
     scale_fill_manual(values = SUBGENUS_PAL) +
     geom_treescale(x = xmax * 0.03, y = 1.2, width = 0.02, fontsize = 3.3, linesize = 0.4, label = "0.02 subs/site") +
     theme_tree() + theme(legend.position = "none") + xlim(0, xlim_tree)
   if (level == "species")
-    pA <- pA + annotate("text", x = xlim_tree * 0.99, y = clades$ybot - 0.38, label = clades$subgenus, hjust = 1, vjust = 0, size = 4.1, fontface = "bold",
-                        colour = "grey25")
+    pA <- pA + annotate("text", x = xlim_tree * 0.975, y = clades$ybot - 0.38, label = clades$subgenus, hjust = 1, vjust = 0, size = 4.1, fontface = "bold",
+                        colour = colorspace::darken(SUBGENUS_PAL[clades$subgenus], 0.15))
   # ── B. bees per country ──
   cnt <- md %>% group_by(row, country) %>% summarise(n = n(), areas = n_distinct(area), .groups = "drop") %>%
     mutate(txt = as.character(n), country = factor(ifelse(country == "Colombia", "COL", country), c("COL", "US")))   # row stays character: aplot aligns it to the tree tips
