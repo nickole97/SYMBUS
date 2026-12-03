@@ -79,16 +79,16 @@ bip_panel <- function(g) {
 }
 # graphic legends (built from dummy plots, one box per variable)
 leg_of <- function(p) cowplot::get_legend(p + theme(legend.position = "bottom", legend.title = element_text(face = "bold", size = 11), legend.text = element_text(size = 10),
-                                                    legend.background = element_rect(fill = "white", colour = "grey80"), legend.margin = margin(6, 10, 6, 10), legend.key = element_blank()))
+                                                    legend.background = element_rect(fill = "white", colour = "grey80"), legend.margin = margin(6, 10, 6, 10), legend.key = element_blank(), legend.title.position = "top"))
 l1 <- leg_of(ggplot(data.frame(s = factor(sub_order[sub_order %in% all_hosts$subgenus], sub_order)), aes(1, 1, fill = s)) + geom_point(shape = 21, size = 4.5) +
-               scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", guide = guide_legend(nrow = 1)))
+               scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", guide = guide_legend(nrow = 2)))
 l2 <- leg_of(ggplot(data.frame(c = factor(c("US (full tone)", "Colombia (pale tone)"), c("US (full tone)", "Colombia (pale tone)"))), aes(1, 1, fill = c)) + geom_point(shape = 21, size = 4.5) +
                scale_fill_manual(values = c("US (full tone)" = SUBGENUS_PAL[["Thoracobombus"]], "Colombia (pale tone)" = colorspace::lighten(SUBGENUS_PAL[["Thoracobombus"]], 0.55)), name = "Origin", guide = guide_legend(nrow = 2)))
 l3 <- leg_of(ggplot(data.frame(o = factor(c("known species", "new lineage, nested", "new lineage, deep"), c("known species", "new lineage, nested", "new lineage, deep"))), aes(1, 1, fill = o)) + geom_point(shape = 22, size = 4.5) +
                scale_fill_manual(values = c("known species" = "white", "new lineage, nested" = "grey55", "new lineage, deep" = "black"), name = "Symbiont status", guide = guide_legend(nrow = 3)))
 l4 <- leg_of(ggplot(data.frame(w = c(1, 5, 10), y = 1:3), aes(x = 1, xend = 2, y = y, yend = y, linewidth = w)) + geom_segment(colour = "grey35") +
                scale_linewidth(range = c(0.7, 5), breaks = c(1, 5, 10), limits = c(1, 20), name = "MAGs per link", guide = guide_legend(nrow = 3)))
-legs <- patchwork::wrap_plots(cowplot::ggdraw(l1), cowplot::ggdraw(l2), cowplot::ggdraw(l3), cowplot::ggdraw(l4), nrow = 1, widths = c(1.9, 1.1, 1.2, 0.8))
+legs <- patchwork::wrap_plots(cowplot::ggdraw(l1), cowplot::ggdraw(l2), cowplot::ggdraw(l3), cowplot::ggdraw(l4), nrow = 1, widths = c(1.6, 1, 1.1, 0.8))
 pB <- (bip_panel("Snodgrassella") | bip_panel("Gilliamella")) / legs + plot_layout(heights = c(1, 0.16)) +
   plot_annotation(title = "Which hosts carry which symbiont species?",
                   subtitle = "Same 12 host rows in both panels (faint = no MAG of that genus). Symbiont order minimises crossings. Line width = MAGs.",
