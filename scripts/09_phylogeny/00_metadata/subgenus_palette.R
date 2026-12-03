@@ -16,6 +16,10 @@ SUBGENUS_PAL <- c(               # Okabe-Ito re-assigned to the colour families 
   Meliponini        = "black",
   Euglossa          = "black",
   outgroup          = "black", collapsed = "black", other = "grey55")
+# "Colombia" variant of each subgenus colour (same hue, lighter AND saturated — not washed out). Nickole chose the
+# Thoracobombus and Cullumanobombus values 2026-12-03; the others are derived the same way (HCL: +20 L, chroma kept).
+SUBGENUS_CO_TONE <- c(Thoracobombus = "#33B4FF", Cullumanobombus = "#F5C166",
+                      Pyrobombus = "#F0A3D8", Psithyrus = "#8FE08C", Bombias = "#D09A78")
 bee_species_pal <- function(path = "~/Desktop/Ch2/paleta_abejorros.csv") {
   x <- read.csv(path, stringsAsFactors = FALSE); setNames(x$color_hex, x$especie)
 }
