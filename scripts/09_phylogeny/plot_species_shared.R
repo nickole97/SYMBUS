@@ -75,7 +75,7 @@ bip_panel <- function(g) {
 }
 pB <- (bip_panel("Snodgrassella") | bip_panel("Gilliamella")) + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 pB <- pB + plot_annotation(title = "Which hosts carry which symbiont species?",
-                           subtitle = "Host nodes: species colour guide (similar colours = closer relatives), thick ring = Colombian species. Symbiont nodes: white = known species, grey = new lineage nested in a known species, black = new deep lineage. Edge width = MAGs.",
+                           subtitle = "Host nodes: species colour guide (similar colours = closer relatives), thick ring = Colombian species.\nSymbiont nodes: white = known species, grey = new lineage nested in a known species, black = new deep lineage. Edge width = MAGs.",
                            theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 10.5, colour = "grey30")))
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.png", pB, width = 15, height = 8.5, dpi = 200, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.pdf", pB, width = 15, height = 8.5, bg = "white")
