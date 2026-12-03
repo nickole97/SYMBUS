@@ -7,6 +7,7 @@
 suppressMessages({ library(dplyr); library(tidyr); library(ggplot2); library(patchwork); library(ggforce); library(igraph); library(ggraph); library(ggtext) })
 setwd("/Users/nickolevillabona/Desktop/Ch2/SYMBUS/scripts/09_phylogeny")
 source("00_metadata/subgenus_palette.R"); source("00_metadata/label_helpers.R")
+bee_pal <- bee_species_pal()   # per-species colours (colour distance ~ phylogenetic distance)
 ann <- read.delim("00_metadata/mag_tree_annotation.tsv", stringsAsFactors = FALSE) %>%
   filter(tree %in% c("snod_v5", "gilli_v3"), !ani_cluster %in% c("reference", "outgroup")) %>%
   distinct(tree, mag_id, ani_cluster, host_species, country) %>% mutate(genus = ifelse(tree == "snod_v5", "Snodgrassella", "Gilliamella"))
@@ -61,12 +62,12 @@ bip_panel <- function(g) {
                    syms %>% transmute(id, x = 1, y = rev(seq(0, 1, length.out = max(ns, 2)))[seq_len(ns)]))
   lay <- lay[match(V(gr)$name, lay$id), ]
   nodes <- nodes[match(V(gr)$name, nodes$id), ] %>%
-    mutate(fill = ifelse(type == "host", unname(SUBGENUS_PAL[subgenus]), unname(orig_fill[origin])),
-           fill = ifelse(type == "host" & country == "Colombia", colorspace::lighten(fill, 0.55), fill),
+    mutate(fill = ifelse(type == "host", unname(bee_pal[lbl]), unname(orig_fill[origin])),
+           stroke = ifelse(type == "host" & country == "Colombia", 1.6, 0.5),            # thick ring = Colombian species
            lab = ifelse(type == "host", sprintf("<i>B. %s</i>", lbl), ifelse(origin == "known", ital_sp(lbl), sprintf("**%s**", lbl))))
   ggraph(gr, layout = "manual", x = lay$x, y = lay$y) +
     geom_edge_link(aes(edge_width = n), colour = "grey55", alpha = 0.55, lineend = "round") + scale_edge_width(range = c(0.6, 5), breaks = c(1, 5, 10), limits = c(1, 20), name = "MAGs") +
-    geom_node_point(aes(x = x, y = y), shape = 21, size = 5, fill = nodes$fill, colour = "grey20", stroke = 0.5) +
+    geom_node_point(aes(x = x, y = y), shape = 21, size = 5.2, fill = nodes$fill, colour = "grey15", stroke = nodes$stroke) +
     geom_richtext(data = cbind(lay, lab = nodes$lab, type = nodes$type), aes(x = x + ifelse(type == "host", -0.03, 0.03), y = y, label = lab, hjust = ifelse(type == "host", 1, 0)),
                   size = 3.6, fill = NA, label.colour = NA, label.padding = unit(0, "pt")) +
     annotate("text", x = c(0, 1), y = 1.08, label = c("Host species", sprintf("%s species / lineages", g)), fontface = "bold", size = 4) +
@@ -74,7 +75,7 @@ bip_panel <- function(g) {
 }
 pB <- (bip_panel("Snodgrassella") | bip_panel("Gilliamella")) + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 pB <- pB + plot_annotation(title = "Which hosts carry which symbiont species?",
-                           subtitle = "Host nodes: subgenus colour, full = US, pale = Colombia. Symbiont nodes: white = known species, grey = new lineage nested in a known species, black = new deep lineage. Edge width = MAGs.",
+                           subtitle = "Host nodes: species colour guide (similar colours = closer relatives), thick ring = Colombian species. Symbiont nodes: white = known species, grey = new lineage nested in a known species, black = new deep lineage. Edge width = MAGs.",
                            theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 10.5, colour = "grey30")))
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.png", pB, width = 15, height = 8.5, dpi = 200, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.pdf", pB, width = 15, height = 8.5, bg = "white")
