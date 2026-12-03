@@ -67,10 +67,10 @@ bip_panel <- function(g) {
   nodes <- nodes[match(V(gr)$name, nodes$id), ] %>%
     mutate(x = ifelse(type == "host", 0, 1),
            fill = ifelse(type == "host", unname(SUBGENUS_PAL[subgenus]), unname(orig_fill[origin])),
-           fill = ifelse(type == "host" & country == "Colombia", colorspace::lighten(fill, 0.3), fill),   # Colombia: lighter but still saturated
-           fill = ifelse(!present, "grey92", fill), edge_col = ifelse(present, "grey25", "grey80"),
+           fill = ifelse(type == "host" & country == "Colombia", colorspace::lighten(fill, 0.45), fill),   # Colombia: clearly lighter, still saturated
+           fill = ifelse(!present, "grey85", fill), edge_col = ifelse(present, "grey25", "grey65"),
            lab = ifelse(type == "host", sprintf("<i>B. %s</i>", lbl), ifelse(origin == "known", ital_sp(lbl), sprintf("**%s**", lbl))),
-           labcol = ifelse(present, "black", "grey70"))
+           labcol = ifelse(present, "black", "grey55"))
   ggraph(gr, layout = "manual", x = nodes$x, y = nodes$y) +
     geom_edge_diagonal(aes(edge_width = n), colour = "grey35", alpha = 0.55, lineend = "round", strength = 1, n = 200, flipped = TRUE) +
     scale_edge_width(range = c(0.7, 5), breaks = c(1, 5, 10), limits = c(1, 20), guide = "none") +
@@ -88,7 +88,7 @@ leg_of <- function(p) cowplot::get_legend(p + theme(legend.position = "bottom", 
 l1 <- leg_of(ggplot(data.frame(s = factor(sub_order[sub_order %in% all_hosts$subgenus], sub_order)), aes(1, 1, fill = s)) + geom_point(shape = 21, size = 4.5) +
                scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", guide = guide_legend(nrow = 2)))
 l2 <- leg_of(ggplot(data.frame(c = factor(c("US (full tone)", "Colombia (pale tone)"), c("US (full tone)", "Colombia (pale tone)"))), aes(1, 1, fill = c)) + geom_point(shape = 21, size = 4.5) +
-               scale_fill_manual(values = c("US (full tone)" = SUBGENUS_PAL[["Thoracobombus"]], "Colombia (pale tone)" = colorspace::lighten(SUBGENUS_PAL[["Thoracobombus"]], 0.3)), name = "Origin", guide = guide_legend(nrow = 2)))
+               scale_fill_manual(values = c("US (full tone)" = SUBGENUS_PAL[["Thoracobombus"]], "Colombia (pale tone)" = colorspace::lighten(SUBGENUS_PAL[["Thoracobombus"]], 0.45)), name = "Origin", guide = guide_legend(nrow = 2)))
 l3 <- leg_of(ggplot(data.frame(o = factor(c("known species", "new lineage, nested", "new lineage, deep"), c("known species", "new lineage, nested", "new lineage, deep"))), aes(1, 1, fill = o)) + geom_point(shape = 22, size = 4.5) +
                scale_fill_manual(values = c("known species" = "white", "new lineage, nested" = "grey55", "new lineage, deep" = "black"), name = "Symbiont status", guide = guide_legend(nrow = 3)))
 l4 <- leg_of(ggplot(data.frame(w = c(1, 5, 10), y = 1:3), aes(x = 1, xend = 2, y = y, yend = y, linewidth = w)) + geom_segment(colour = "grey35") +
