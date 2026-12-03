@@ -98,13 +98,13 @@ one <- function(level) {
   # horizontal prevalence colour bar, inset just above the heatmap (aplot would otherwise collect it on the right)
   leg <- cowplot::get_legend(ggplot(data.frame(x = 1, y = 1, v = c(0, 1)), aes(x, y, fill = v)) + geom_tile() +
     scale_fill_gradient(low = "grey97", high = "#252422", limits = c(0, 1), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"), name = "Prevalence",
-                        guide = guide_colourbar(direction = "horizontal", title.position = "left", title.vjust = 0.9,
-                                                barwidth = unit(3.6, "cm"), barheight = unit(0.32, "cm"))) +
+                        guide = guide_colourbar(direction = "horizontal", title.position = "left", title.vjust = 0.1, label.position = "top",
+                                                barwidth = unit(2.4, "cm"), barheight = unit(0.3, "cm"))) +
     theme_minimal(base_size = 12) + theme(legend.position = "top"))
   pp <- pD %>% insert_left(pC, width = 1.4) %>% insert_left(pB, width = 0.45) %>% insert_left(pA, width = 2.0)
   h <- if (level == "species") 10 else 6.5
   pp <- cowplot::ggdraw(aplot::as.patchwork(pp)) +
-    cowplot::draw_grob(leg, x = 0.655, y = 1 - 0.6 / h, width = 0.2, height = 0.5 / h, hjust = 0, vjust = 0)
+    cowplot::draw_grob(leg, x = 0.655, y = 1 - 0.5 / h, width = 0.2, height = 0.5 / h, hjust = 0, vjust = 0)
   out <- file.path(OUT, paste0("host_overview_", level))
   ggsave(paste0(out, ".png"), pp, width = 16, height = h, dpi = 200, bg = "white")
   ggsave(paste0(out, ".pdf"), pp, width = 16, height = h, bg = "white")
