@@ -13,9 +13,20 @@ ann <- read.delim("00_metadata/mag_tree_annotation.tsv", stringsAsFactors = FALS
 md <- read.csv("../11_cazyme_analysis/bombus_sample_metadata_2026.csv", stringsAsFactors = FALSE)
 subgenus_of <- setNames(trimws(md$subgenus), trimws(md$species_id)); subgenus_of <- subgenus_of[!duplicated(names(subgenus_of))]
 origin <- c(C2 = "deep", C4 = "deep", "G-C2" = "deep", C1 = "nested", C3 = "nested", "G-C3" = "nested")
-orig_fill <- c(deep = "black", nested = "grey55", known = "white")
 CO_TONE <- SUBGENUS_CO_TONE   # from subgenus_palette.R
 d <- ann %>% mutate(subgenus = unname(subgenus_of[host_species]), origin = coalesce(origin[ani_cluster], "known"))
+# other genera: species units = dRep 95 % ANI clusters (07_dRep_95_correct/Cdb.csv); label = GTDB species if assigned,
+# else a genus-letter code (e.g. A-C1); status: known = GTDB species, new = no species (no nested/deep call without a tree)
+cdb <- read.csv("00_metadata/drep95_Cdb.csv", stringsAsFactors = FALSE) %>% transmute(mag_id = sub("[.]fa$", "", genome), cl = secondary_cluster)
+gt  <- read.delim("00_metadata/gtdbtk_bac120_summary_all_mags.tsv", stringsAsFactors = FALSE) %>%
+  transmute(mag_id = user_genome, sample_id = sub("__.*", "", user_genome), genus = sub(";.*", "", sub(".*;g__", "", classification)), gsp = sub(".*;s__", "", classification))
+md_sp <- md %>% transmute(sample_id = as.character(sample_id), host_species = trimws(species_id), country)
+other <- gt %>% inner_join(cdb, by = "mag_id") %>% inner_join(md_sp, by = "sample_id") %>% filter(genus %in% c("Apibacter", "Schmidhempelia")) %>%
+  group_by(genus) %>% mutate(code = paste0(substr(genus, 1, 1), "-C", match(cl, sort(unique(cl[gsp == ""])))),   # codes only for unnamed clusters
+                             ani_cluster = ifelse(gsp == "", code, sub("^(\\w)\\w* ", "\\1. ", gsp)), origin = ifelse(gsp == "", "new", "known")) %>% ungroup() %>%
+  mutate(subgenus = unname(subgenus_of[host_species])) %>% select(genus, mag_id, ani_cluster, host_species, country, subgenus, origin)
+d <- bind_rows(d, other)
+orig_fill <- c(deep = "black", nested = "grey55", known = "white", new = "grey55")
 
 # ── A. Euler: Colombia vs US, per genus ──
 euler_panel <- function(g) {
@@ -59,6 +70,7 @@ bip_panel <- function(g) {
   # fixed display order (agreed 2026-12-03); anything not listed falls back to the barycentre order
   fixed <- list(Snodgrassella = c("S. alvi_D", "S. communis", "S. alvi_C", "C1", "C3", "C2", "C4", "S. sp024103515"),
                 Gilliamella  = c("G. apicola_C", "G-C1", "G. bombi", "G. apicola_A", "G-C3", "G-C2", "G. apicola_M", "G. apicola_H"))[[g]]
+  if (is.null(fixed)) fixed <- character(0)
   bary <- bary %>% mutate(rank = match(ani_cluster, fixed)) %>% arrange(is.na(rank), rank)
   syms <- bary %>% mutate(id = paste0("s:", ani_cluster), y = rev(seq(0, 1, length.out = max(n(), 2)))[seq_len(n())])
   nodes <- bind_rows(hosts %>% transmute(id, type = "host", lbl = host_species, subgenus = as.character(subgenus), country, origin = NA_character_, present, y),
@@ -72,11 +84,14 @@ bip_panel <- function(g) {
            fill = ifelse(!present, "grey85", fill), edge_col = ifelse(present, "grey25", "grey65"),
            lab = ifelse(type == "host", sprintf("<i>B. %s</i>", lbl), ifelse(origin == "known", ital_sp(lbl), sprintf("**%s**", lbl))),
            labcol = ifelse(present, "black", "grey55"))
+  sy <- filter(nodes, type == "symbiont"); dx <- 0.03; dy <- 0.0135                      # half-sides in data units (~0.1 in square at 15 x 9 in)
+  sq <- bind_rows(lapply(seq_len(nrow(sy)), function(i) data.frame(id = sy$id[i], fill = sy$fill[i],
+          x = sy$x[i] + c(-dx, dx, dx, -dx), y = sy$y[i] + c(-dy, -dy, dy, dy))))
   ggraph(gr, layout = "manual", x = nodes$x, y = nodes$y) +
     geom_edge_diagonal(aes(edge_width = n), colour = "grey35", alpha = 0.55, lineend = "round", strength = 1, n = 200, flipped = TRUE) +
     scale_edge_width(range = c(0.8, 6), breaks = c(1, 5, 10), limits = c(1, 20), guide = "none") +
     geom_node_point(data = filter(nodes, type == "host"), aes(x = x, y = y), shape = 21, size = 7, fill = filter(nodes, type == "host")$fill, colour = filter(nodes, type == "host")$edge_col, stroke = 0.5) +
-    geom_node_point(data = filter(nodes, type == "symbiont"), aes(x = x, y = y), shape = 22, size = 7, fill = filter(nodes, type == "symbiont")$fill, colour = "grey25", stroke = 0.5) +
+    ggforce::geom_shape(data = sq, aes(x = x, y = y, group = id), fill = sq$fill, colour = "grey25", linewidth = 0.5, radius = unit(2.6, "pt")) +   # rounded squares
     geom_richtext(data = nodes, aes(x = x + ifelse(type == "host", -0.075, 0.075), y = y, label = lab, hjust = ifelse(type == "host", 1, 0)),
                   colour = nodes$labcol, size = 4.8, fill = NA, label.colour = NA, label.padding = unit(0, "pt")) +
     annotate("richtext", x = c(0, 1), y = 1.09, label = c("**Host species**", sprintf("***%s*** **species / lineages**", g)), size = 5.2, fill = NA, label.colour = NA) +
@@ -97,8 +112,14 @@ l4 <- leg_of(ggplot(data.frame(w = c(1, 5, 10), y = 1:3), aes(x = 1, xend = 2, y
 legs <- patchwork::wrap_plots(cowplot::ggdraw(l1), cowplot::ggdraw(l2), cowplot::ggdraw(l3), cowplot::ggdraw(l4), nrow = 1, widths = c(1.6, 1, 1.1, 0.8)) & theme(plot.margin = margin(0, 0, 0, 0))
 pB <- (bip_panel("Snodgrassella") | bip_panel("Gilliamella")) / legs + plot_layout(heights = c(1, 0.11)) +
   plot_annotation(title = "Which hosts carry which symbiont species?",
-                  subtitle = "Same 12 host rows in both panels (faint = no MAG of that genus). Line width = MAGs.",
+                  subtitle = sprintf("Same %d host rows in both panels (faint = no MAG of that genus). Line width = MAGs.", nrow(all_hosts)),
                   theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 11, colour = "grey30")))
+pO <- (bip_panel("Apibacter") | bip_panel("Schmidhempelia")) / legs + plot_layout(heights = c(1, 0.11)) +
+  plot_annotation(title = "Which hosts carry which symbiont species? Apibacter and Schmidhempelia",
+                  subtitle = "Species units = dRep 95 % ANI clusters (no core-genome tree yet): white = GTDB-named species, grey = new lineage (no nested/deep call). Same host rows as the Snodgrassella / Gilliamella figure.",
+                  theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 11, colour = "grey30")))
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_other.png", pO, width = 15, height = 9, dpi = 200, bg = "white")
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_other.pdf", pO, width = 15, height = 9, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.png", pB, width = 15, height = 9, dpi = 200, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.pdf", pB, width = 15, height = 9, bg = "white")
 message("done")
