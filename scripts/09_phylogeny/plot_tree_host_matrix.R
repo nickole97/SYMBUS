@@ -15,6 +15,7 @@ subgenus_of <- subgenus_of[!duplicated(names(subgenus_of))]
 abbr <- c(Colombia = "CO", US = "US")
 grp_order <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias", "Bombus s. str.", "Apis", "Meliponini", "other")
 source("00_metadata/subgenus_palette.R"); grp_pal <- SUBGENUS_PAL
+grp_pal[["Meliponini"]] <- "grey45"; grp_pal[["other"]] <- "grey70"   # figure-local: reference hosts in neutral shades, Apis stays black
 source("00_metadata/label_helpers.R")
 
 ital_sp_lines <- function(txt) gsub("\\b([SG]\\. [a-z][A-Za-z0-9_]*)", "<i>\\1</i>", txt, perl = TRUE)
@@ -72,38 +73,47 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   origin_pal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
   p0 <- ggtree(t2, linewidth = 0.45) %<+% d
   p <- p0 +
-    geom_nodelab(size = 2.2, hjust = 1.3, colour = "grey45") +
+    geom_nodelab(size = 2.8, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
-    tiplab_md(p0, "text", offset = 0.12, size = 3, colour_col = "txtcol") +
+    tiplab_md(p0, "text", offset = 0.12, size = 3.9, colour_col = "txtcol") +
     scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
-    labs(title = title, subtitle = gsub("\n", "<br>", ital_sp_lines(subtitle))) +
-    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 9.5, lineheight = 1.15)) +
-    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 1.9)
+    labs(title = NULL, subtitle = NULL) +
+    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
+    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 2.15)
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
     if (length(tips_cl) >= 2) p <- p + geom_hilight(node = getMRCA(t2, tips_cl), fill = "grey50", alpha = 0.15, extend = 0.02)
   }
   # ── matrix panel ──
+  # subgenus strip above the columns
+  strip <- mat %>% distinct(host, group) %>% mutate(x = as.integer(host)) %>% group_by(group) %>% summarise(xmin = min(x) - 0.5, xmax = max(x) + 0.5, .groups = "drop") %>%
+    arrange(xmin) %>% mutate(band = c("grey97", "grey90")[(row_number() %% 2) + 1],
+           lab = ifelse(group %in% names(SUBGENUS_PAL)[1:5], ifelse(xmax - xmin < 8, paste0(substr(group, 1, 4), "."), as.character(group)), ""))   # short name on narrow bands
+  # subgenus names in a thin strip above the matrix (own panel, x aligned by aplot)
+  hh <- mat %>% distinct(host, group) %>% left_join(strip %>% select(group, band), by = "group")
+  hdr <- ggplot(hh, aes(x = host, y = 1)) + geom_tile(fill = hh$band, width = 1, height = 1) +
+    annotate("text", x = (strip$xmin + strip$xmax) / 2, y = 1, label = strip$lab, colour = colorspace::darken(grp_pal[as.character(strip$group)], 0.15), fontface = "bold", size = 3.4) +
+    theme_void()
   m <- ggplot(mat, aes(x = host, y = row)) +
+    annotate("rect", xmin = strip$xmin, xmax = strip$xmax, ymin = -Inf, ymax = Inf, fill = strip$band) +   # bands under the points
     geom_point(aes(size = n, colour = group, shape = country), stroke = 0.8) +
-    geom_text(aes(label = ifelse(n > 1, n, "")), size = 2.4, colour = "white", fontface = "bold") +
+    geom_text(aes(label = ifelse(n > 1, n, "")), size = 3, colour = "white", fontface = "bold") +
     scale_colour_manual(values = grp_pal, name = "Host group") +
     scale_shape_manual(values = c(Colombia = 16, US = 17, Reference = 15), name = "Country") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), name = "MAGs") +
     scale_x_discrete(labels = function(x) axis_sp(sub("^Bombus ", "B. ", x))) +
     labs(x = NULL, y = NULL, caption = "Matrix: number of MAGs of each lineage (row) recovered from each host (column); reference genomes show the host they were isolated from.") +
-    theme_minimal(base_size = 10) +
-    theme(axis.text.x = element_text(angle = 50, hjust = 1, size = 8), axis.text.y = element_blank(),
-          panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "grey92"), legend.position = "right")
-  # subgenus strip above the columns
-  strip <- mat %>% distinct(host, group) %>% mutate(x = as.integer(host)) %>% group_by(group) %>% summarise(xmin = min(x) - 0.5, xmax = max(x) + 0.5, .groups = "drop")
-  m <- m + annotate("rect", xmin = strip$xmin, xmax = strip$xmax, ymin = -Inf, ymax = Inf, fill = grp_pal[as.character(strip$group)], alpha = 0.07)
-  pp <- m %>% insert_left(p, width = 1.4)
-  ggsave(out_png, pp, width = 16, height = h, dpi = 200)
-  ggsave(sub("\\.png$", ".pdf", out_png), pp, width = 16, height = h)
+    theme_minimal(base_size = 13) +
+    theme(axis.text.x = element_text(angle = 50, hjust = 1, size = 10.5), axis.text.y = element_blank(),
+          panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "white"), legend.position = "right")
+  pp <- m %>% insert_top(hdr, height = 0.045) %>% insert_left(p, width = 1.1)
+  pp <- aplot::as.patchwork(pp) + patchwork::plot_annotation(title = title, subtitle = gsub("\n", "<br>", ital_sp_lines(subtitle)),
+          theme = theme(plot.title = element_text(size = 17), plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15)))
+  ggsave(out_png, pp, width = 19, height = h, dpi = 200)
+  ggsave(sub("\\.png$", ".pdf", out_png), pp, width = 19, height = h)
   message("Saved ", out_png, "  (", Ntip(t2), " tips; ", length(host_levels), " host columns)")
 }
 
