@@ -76,7 +76,7 @@ one <- function(level) {
   mg <- gt %>% inner_join(md %>% select(sample_id, row), by = "sample_id") %>% count(row, genus, name = "n") %>%
     mutate(genus = factor(genus, names(genus_pal)))
   pC <- ggplot(mg, aes(x = n, y = row, fill = genus)) + geom_col(width = 0.8, colour = "white", linewidth = 0.2) +
-    scale_fill_manual(values = genus_pal, name = "MAG genus (GTDB-Tk)", drop = FALSE, guide = guide_legend(ncol = if (level == "species") 1 else 2, label.theme = element_text(face = "italic", size = 10.5))) +
+    scale_fill_manual(values = genus_pal, name = "MAG genus (GTDB-Tk)", drop = FALSE, guide = guide_legend(ncol = 1, label.theme = element_text(face = "italic", size = 10.5))) +
     labs(x = "# MAGs", y = NULL) + theme_minimal(base_size = 13) +
     theme(axis.text.y = element_blank(), panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(), legend.position = "right", plot.margin = margin(5, 2, 5, 2))
   # ── D. prevalence heatmap ──
@@ -88,15 +88,23 @@ one <- function(level) {
   gorder <- prev %>% group_by(genus) %>% summarise(m = mean(prev)) %>% arrange(-m) %>% pull(genus)
   prev <- prev %>% mutate(genus = factor(genus, gorder))
   pD <- ggplot(prev, aes(x = genus, y = row, fill = prev)) + geom_tile(colour = "white", linewidth = 0.6) +
-    scale_fill_gradient(low = "grey97", high = "#252422", limits = c(0, 1), name = "Prevalence") +
+    scale_fill_gradient(low = "grey97", high = "#252422", limits = c(0, 1), guide = "none") +
     labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host\nin which >= 1 inStrain reference genome of\nthe genus is detected (breadth >= %.1f;\n31 dereplicated genomes; 1-MAG genera pooled).", BREADTH_MIN)) +
     theme_minimal(base_size = 13) +
-    theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 70, hjust = 1, vjust = 1, face = "italic", size = 11), panel.grid = element_blank(), legend.position = "right",
+    theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 70, hjust = 1, vjust = 1, face = "italic", size = 11), panel.grid = element_blank(), legend.position = "none",
           plot.caption = element_text(hjust = 0, size = 9.5, colour = "grey30"), plot.margin = margin(5, 5, 5, 2))
   # aplot + ggplot2 4.0: insert_right() onto a ggtree base drops the data; build from the heatmap and insert leftwards
   # heatmap is the base (width 1): larger side panels make its cells taller than wide
+  # horizontal prevalence colour bar, inset just above the heatmap (aplot would otherwise collect it on the right)
+  leg <- cowplot::get_legend(ggplot(data.frame(x = 1, y = 1, v = c(0, 1)), aes(x, y, fill = v)) + geom_tile() +
+    scale_fill_gradient(low = "grey97", high = "#252422", limits = c(0, 1), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"), name = "Prevalence",
+                        guide = guide_colourbar(direction = "horizontal", title.position = "left", title.vjust = 0.9,
+                                                barwidth = unit(3.6, "cm"), barheight = unit(0.32, "cm"))) +
+    theme_minimal(base_size = 12) + theme(legend.position = "top"))
   pp <- pD %>% insert_left(pC, width = 1.4) %>% insert_left(pB, width = 0.45) %>% insert_left(pA, width = 2.0)
   h <- if (level == "species") 10 else 6.5
+  pp <- cowplot::ggdraw(aplot::as.patchwork(pp)) +
+    cowplot::draw_grob(leg, x = 0.655, y = 1 - 0.6 / h, width = 0.2, height = 0.5 / h, hjust = 0, vjust = 0)
   out <- file.path(OUT, paste0("host_overview_", level))
   ggsave(paste0(out, ".png"), pp, width = 16, height = h, dpi = 200, bg = "white")
   ggsave(paste0(out, ".pdf"), pp, width = 16, height = h, bg = "white")
