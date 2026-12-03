@@ -14,6 +14,8 @@ md <- read.csv("../11_cazyme_analysis/bombus_sample_metadata_2026.csv", stringsA
 subgenus_of <- setNames(trimws(md$subgenus), trimws(md$species_id)); subgenus_of <- subgenus_of[!duplicated(names(subgenus_of))]
 origin <- c(C2 = "deep", C4 = "deep", "G-C2" = "deep", C1 = "nested", C3 = "nested", "G-C3" = "nested")
 CO_TONE <- SUBGENUS_CO_TONE   # from subgenus_palette.R
+# bacterial genus colours (Observable 10 set used in the host overview) — small ink only: panel titles and underline
+GEN_COL <- c(Snodgrassella = "#ff725c", Gilliamella = "#4269d0", Schmidhempelia = "#3ca951", Apibacter = "#a463f2", Bifidobacterium = "#efb118")
 d <- ann %>% mutate(subgenus = unname(subgenus_of[host_species]), origin = coalesce(origin[ani_cluster], "known"))
 # other genera: species units = dRep 95 % ANI clusters (07_dRep_95_correct/Cdb.csv); label = GTDB species if assigned,
 # else a genus-letter code (e.g. A-C1); status: known = GTDB species, new = no species (no nested/deep call without a tree)
@@ -48,7 +50,9 @@ euler_panel <- function(g) {
     annotate("richtext", x = dd / 2 + r[2] * 0.45, y = 0, label = lab_md(us_only), size = 3.6, fill = NA, label.colour = NA, lineheight = 1.15) +
     annotate("text", x = c(-dd / 2, dd / 2), y = r + 0.18, label = sprintf("%s · %d", c("Colombia", "US"), c(length(co), length(us))), fontface = "bold", size = 4.2) +
     annotate("text", x = 0, y = -max(r) - 0.22, label = sprintf("%d shared · %d only Colombia · %d only US", length(shared), length(co_only), length(us_only)), size = 3.6, colour = "grey30") +
-    coord_equal() + labs(title = sprintf("<i>%s</i>", g)) + theme_void() + theme(legend.position = "none", plot.title = element_markdown(size = 15, hjust = 0.5))
+    annotate("segment", x = -dd / 2 - r[1], xend = dd / 2 + r[2], y = max(r) + 0.42, yend = max(r) + 0.42, colour = GEN_COL[[g]], linewidth = 2.2, lineend = "round") +
+    coord_equal(clip = "off") + labs(title = sprintf("<span style='color:%s'><i>%s</i></span>", colorspace::darken(GEN_COL[[g]], 0.15), g)) + theme_void() +
+    theme(legend.position = "none", plot.title = element_markdown(size = 15, hjust = 0.5, face = "bold"))
 }
 pA <- (euler_panel("Snodgrassella") | euler_panel("Gilliamella")) +
   plot_annotation(title = "Which symbiont species are there, and are they shared across the isthmus?",
