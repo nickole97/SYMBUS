@@ -44,7 +44,7 @@ euler_panel <- function(g) {
   lab_md <- function(v) if (!length(v)) "" else paste(sapply(v, function(s) { o <- orig_all[s]; o <- ifelse(is.na(o), "known", o)
     sprintf("%s%s%s", ifelse(o != "known", "**", ""), ital_sp(s), ifelse(o != "known", "**", "")) }), collapse = "<br>")
   ggplot() + geom_circle(data = circ, aes(x0 = x0, y0 = y0, r = r, fill = set), alpha = 0.55, colour = "grey25", linewidth = 0.6) +
-    scale_fill_manual(values = c(Colombia = "grey72", US = "grey88"), name = NULL) +   # country in greys: red/blue are the Snod/Gilli signature colours
+    scale_fill_manual(values = c(Colombia = "grey88", US = "grey65"), name = NULL) +   # country in greys (US full, Colombia light, as in the network): red/blue are the Snod/Gilli signature colours
     annotate("richtext", x = -dd / 2 - r[1] * 0.45, y = 0, label = lab_md(co_only), size = 3.6, fill = NA, label.colour = NA, lineheight = 1.15) +
     annotate("richtext", x = 0, y = 0, label = lab_md(shared), size = 3.6, fill = NA, label.colour = NA, fontface = "plain", lineheight = 1.15) +
     annotate("richtext", x = dd / 2 + r[2] * 0.45, y = 0, label = lab_md(us_only), size = 3.6, fill = NA, label.colour = NA, lineheight = 1.15) +
