@@ -64,7 +64,7 @@ one <- function(level) {
   mg <- gt %>% inner_join(md %>% select(sample_id, row), by = "sample_id") %>% count(row, genus, name = "n") %>%
     mutate(genus = factor(genus, names(genus_pal)))
   pC <- ggplot(mg, aes(x = n, y = row, fill = genus)) + geom_col(width = 0.8, colour = "white", linewidth = 0.2) +
-    scale_fill_manual(values = genus_pal, name = "MAG genus (GTDB-Tk)", drop = FALSE, guide = guide_legend(ncol = 2, label.theme = element_text(face = "italic", size = 8))) +
+    scale_fill_manual(values = genus_pal, name = "MAG genus (GTDB-Tk)", drop = FALSE, guide = guide_legend(ncol = if (level == "species") 1 else 2, label.theme = element_text(face = "italic", size = 8))) +
     labs(x = "# MAGs", y = NULL) + theme_minimal(base_size = 10) +
     theme(axis.text.y = element_blank(), panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(), legend.position = "right", plot.margin = margin(5, 2, 5, 2))
   # ── D. prevalence heatmap ──
@@ -76,13 +76,14 @@ one <- function(level) {
   gorder <- prev %>% group_by(genus) %>% summarise(m = mean(prev)) %>% arrange(-m) %>% pull(genus)
   prev <- prev %>% mutate(genus = factor(genus, gorder))
   pD <- ggplot(prev, aes(x = genus, y = row, fill = prev)) + geom_tile(colour = "white", linewidth = 0.6) +
-    scale_fill_gradient(low = "white", high = "grey15", limits = c(0, 1), name = "Prevalence") +
+    scale_fill_gradient(low = "grey97", high = "grey50", limits = c(0, 1), name = "Prevalence") +
     labs(x = NULL, y = NULL, caption = sprintf("Prevalence = fraction of bees of the host in which >= 1 inStrain reference\ngenome of the genus is detected (breadth >= %.1f; 31 dereplicated genomes, %d genera).", BREADTH_MIN, n_distinct(gi$genus))) +
     theme_minimal(base_size = 10) +
     theme(axis.text.y = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1, face = "italic", size = 8.5), panel.grid = element_blank(), legend.position = "right",
           plot.caption = element_text(hjust = 0, size = 7.5, colour = "grey30"), plot.margin = margin(5, 5, 5, 2))
   # aplot + ggplot2 4.0: insert_right() onto a ggtree base drops the data; build from the heatmap and insert leftwards
-  pp <- pD %>% insert_left(pC, width = 0.75) %>% insert_left(pB, width = 0.26) %>% insert_left(pA, width = 1.1)
+  # heatmap is the base (width 1): larger side panels make its cells taller than wide
+  pp <- pD %>% insert_left(pC, width = 1.4) %>% insert_left(pB, width = 0.45) %>% insert_left(pA, width = 2.0)
   h <- if (level == "species") 10 else 6.5
   out <- file.path(OUT, paste0("host_overview_", level))
   ggsave(paste0(out, ".png"), pp, width = 16, height = h, dpi = 200, bg = "white")
