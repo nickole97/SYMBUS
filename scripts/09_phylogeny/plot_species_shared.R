@@ -55,6 +55,10 @@ bip_panel <- function(g) {
   # barycentre ordering of symbionts: mean y of their hosts, weighted by MAGs
   bary <- e %>% left_join(hosts %>% select(host_species, y), by = "host_species") %>% group_by(ani_cluster, origin) %>%
     summarise(by = weighted.mean(y, n), n = sum(n), .groups = "drop") %>% arrange(desc(by))
+  # fixed display order (agreed 2026-12-03); anything not listed falls back to the barycentre order
+  fixed <- list(Snodgrassella = c("S. alvi_D", "S. communis", "S. alvi_C", "C1", "C3", "C2", "C4", "S. sp024103515"),
+                Gilliamella  = c("G. apicola_C", "G-C1", "G. bombi", "G. apicola_A", "G-C3", "G-C2", "G. apicola_M", "G. apicola_H"))[[g]]
+  bary <- bary %>% mutate(rank = match(ani_cluster, fixed)) %>% arrange(is.na(rank), rank)
   syms <- bary %>% mutate(id = paste0("s:", ani_cluster), y = rev(seq(0, 1, length.out = max(n(), 2)))[seq_len(n())])
   nodes <- bind_rows(hosts %>% transmute(id, type = "host", lbl = host_species, subgenus = as.character(subgenus), country, origin = NA_character_, present, y),
                      syms %>% transmute(id, type = "symbiont", lbl = ani_cluster, subgenus = NA, country = NA, origin, present = TRUE, y))
@@ -68,7 +72,7 @@ bip_panel <- function(g) {
            lab = ifelse(type == "host", sprintf("<i>B. %s</i>", lbl), ifelse(origin == "known", ital_sp(lbl), sprintf("**%s**", lbl))),
            labcol = ifelse(present, "black", "grey70"))
   ggraph(gr, layout = "manual", x = nodes$x, y = nodes$y) +
-    geom_edge_diagonal(aes(edge_width = n), colour = "grey35", alpha = 0.55, lineend = "round", strength = 0.6) +
+    geom_edge_diagonal(aes(edge_width = n), colour = "grey35", alpha = 0.55, lineend = "round", strength = 1, n = 200, flipped = TRUE) +
     scale_edge_width(range = c(0.7, 5), breaks = c(1, 5, 10), limits = c(1, 20), guide = "none") +
     geom_node_point(data = filter(nodes, type == "host"), aes(x = x, y = y), shape = 21, size = 5.2, fill = filter(nodes, type == "host")$fill, colour = filter(nodes, type == "host")$edge_col, stroke = 0.5) +
     geom_node_point(data = filter(nodes, type == "symbiont"), aes(x = x, y = y), shape = 22, size = 5.2, fill = filter(nodes, type == "symbiont")$fill, colour = "grey25", stroke = 0.5) +
@@ -91,7 +95,7 @@ l4 <- leg_of(ggplot(data.frame(w = c(1, 5, 10), y = 1:3), aes(x = 1, xend = 2, y
 legs <- patchwork::wrap_plots(cowplot::ggdraw(l1), cowplot::ggdraw(l2), cowplot::ggdraw(l3), cowplot::ggdraw(l4), nrow = 1, widths = c(1.6, 1, 1.1, 0.8))
 pB <- (bip_panel("Snodgrassella") | bip_panel("Gilliamella")) / legs + plot_layout(heights = c(1, 0.16)) +
   plot_annotation(title = "Which hosts carry which symbiont species?",
-                  subtitle = "Same 12 host rows in both panels (faint = no MAG of that genus). Symbiont order minimises crossings. Line width = MAGs.",
+                  subtitle = "Same 12 host rows in both panels (faint = no MAG of that genus). Line width = MAGs.",
                   theme = theme(plot.title = element_text(size = 16), plot.subtitle = element_text(size = 11, colour = "grey30")))
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.png", pB, width = 15, height = 9.5, dpi = 200, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.pdf", pB, width = 15, height = 9.5, bg = "white")
