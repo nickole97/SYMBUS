@@ -97,16 +97,21 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     arrange(xmin) %>% mutate(band = c("grey97", "grey90")[(row_number() %% 2) + 1],
            lab = ifelse(group %in% names(SUBGENUS_PAL)[1:5], ifelse(xmax - xmin < 8, paste0(substr(group, 1, 4), "."), as.character(group)), ""))   # short name on narrow bands
   # subgenus names in a thin strip above the matrix (own panel, x aligned by aplot)
-  hh <- mat %>% distinct(host, group) %>% left_join(strip %>% select(group, band), by = "group")
-  hdr <- ggplot(hh, aes(x = host, y = 1)) + geom_tile(fill = hh$band, width = 1, height = 1) +
-    annotate("text", x = (strip$xmin + strip$xmax) / 2, y = 1, label = strip$lab, colour = colorspace::darken(grp_pal[as.character(strip$group)], 0.15), fontface = "bold", size = 3.4 * TX) +
+  # country of the sampled bees is a property of the host column (no host species was sampled in both countries), so it is
+  # written once under the subgenus name instead of being encoded as a point shape (which clashed with the tree tip shapes)
+  rot <- length(host_levels) > 18
+  hc <- mat %>% filter(country != "Reference") %>% distinct(host, country) %>% mutate(cc = c(Colombia = "COL", US = "US")[country])
+  hh <- mat %>% distinct(host, group) %>% left_join(strip %>% select(group, band), by = "group") %>% left_join(hc %>% select(host, cc), by = "host")
+  hdr <- ggplot(hh, aes(x = host, y = 1.5)) + geom_tile(fill = hh$band, width = 1, height = 2) +
+    annotate("text", x = (strip$xmin + strip$xmax) / 2, y = 2, label = strip$lab, colour = colorspace::darken(grp_pal[as.character(strip$group)], 0.15), fontface = "bold", size = 3.4 * TX) +
+    geom_text(aes(y = 1, label = ifelse(is.na(cc), "", cc)), colour = "grey35", size = if (rot) 2.3 else 2.6 * TX, angle = if (rot) 90 else 0) +   # rotate when columns are narrow
     theme_void() + coord_cartesian(clip = "off")
   m <- ggplot(mat, aes(x = host, y = row)) +
     annotate("rect", xmin = strip$xmin, xmax = strip$xmax, ymin = -Inf, ymax = Inf, fill = strip$band) +   # bands under the points
-    geom_point(aes(size = n, colour = group, shape = country), stroke = 0.8) +
+    geom_point(aes(size = n, colour = group, shape = ifelse(country == "Reference", "reference genome (host of isolation)", "MAGs")), stroke = 0.8) +
     geom_text(aes(label = ifelse(n > 1, n, "")), size = 3 * TX, colour = "white", fontface = "bold") +
     scale_colour_manual(values = grp_pal, name = "Host group", guide = if (SLIDE) "none" else "legend") +
-    scale_shape_manual(values = c(Colombia = 16, US = 17, Reference = 15), name = "Country") +
+    scale_shape_manual(values = c("MAGs" = 16, "reference genome (host of isolation)" = 15), name = NULL) +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), name = "MAGs") +
     scale_x_discrete(labels = function(x) axis_sp(sub("^Bombus ", "B. ", x))) +
     labs(x = NULL, y = NULL, caption = if (SLIDE) NULL else "Matrix: number of MAGs of each lineage (row) recovered from each host (column); reference genomes show the host they were isolated from.") +
@@ -114,7 +119,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     theme(axis.text.x = element_text(angle = 50, hjust = 1, size = 10.5 * TX), axis.text.y = element_blank(),
           panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "white"), legend.position = if (SLIDE) "bottom" else "right")
   if (SLIDE) m <- m + scale_y_discrete(limits = rev(get_taxa_name(p)))   # keep every tip as a row even when its hosts were filtered out
-  pp <- m %>% insert_top(hdr, height = 0.045) %>% insert_left(p, width = if (SLIDE) 1.5 else 1.1)
+  pp <- m %>% insert_top(hdr, height = if (rot) 0.12 else 0.085) %>% insert_left(p, width = if (SLIDE) 1.5 else 1.1)
   if (SLIDE) { out_png <- sub("\\.png$", "_slide.png", out_png); title <- NULL; subtitle <- NULL }
   pp <- aplot::as.patchwork(pp) + patchwork::plot_annotation(title = title, subtitle = if (is.null(subtitle)) NULL else gsub("\n", "<br>", ital_sp_lines(subtitle)),
           theme = theme(plot.title = element_text(size = 17), plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15)))
