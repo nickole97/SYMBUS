@@ -32,9 +32,9 @@ td <- n_by %>% transmute(label = as.character(lineage), n_mags, origin, shape = 
 p0 <- ggtree(ct, branch.length = "none", linewidth = 0.5) %<+% td
 p <- p0 + geom_tippoint(aes(fill = origin, shape = shape), size = 4, colour = "grey20", stroke = 0.4) +
   tiplab_md(p0, "md", offset = 0.45, size = 4.2) +
-  scale_fill_manual(values = ORIGIN_PAL, name = "Lineage origin", breaks = names(ORIGIN_PAL), guide = guide_legend(override.aes = list(shape = 21, size = 4), order = 1)) +
-  scale_shape_manual(values = c("lineage (>= 2 MAGs)" = 24, "single MAG" = 21), name = NULL, guide = guide_legend(order = 2)) +
-  xlim(0, max(node.depth(ct)) * 2.4) + theme_tree()
+  scale_fill_manual(values = ORIGIN_PAL, name = "Lineage origin", breaks = names(ORIGIN_PAL), guide = guide_legend(override.aes = list(shape = 22, size = 5), order = 1, nrow = 2, byrow = TRUE)) +
+  scale_shape_manual(values = c("lineage (>= 2 MAGs)" = 24, "single MAG" = 21), name = NULL, guide = guide_legend(order = 2, nrow = 2)) +
+  xlim(0, max(node.depth(ct)) * 1.75) + theme_tree()
 ORD <- rev(get_taxa_name(p))
 SHORT <- c("Enterobactin siderophore (entA-F, entD)" = "Enterobactin\nsiderophore", "Urease (ureA-G)" = "Urease", "Polyamine synthesis (speA/B/D/E)" = "Polyamine\nsynthesis",
            "Type IV secretion (virB1-11, virD4)" = "Type IV\nsecretion", "Defence: R-M, toxin-antitoxin, CRISPR" = "Defence\n(R-M, TA, CRISPR)", "Biofilm matrix (pel operon)" = "Biofilm\n(pel operon)")
@@ -49,11 +49,11 @@ m <- ggplot(df, aes(x = module, y = lineage)) +
   labs(x = NULL, y = NULL) + theme_minimal(base_size = 14) +
   theme(panel.grid = element_blank(), axis.text.x.top = element_text(size = 10.5, colour = "grey10", lineheight = 0.95), axis.text.y = element_blank(),
         legend.key.width = unit(0.9, "cm"))
-pp <- aplot::as.patchwork(m %>% insert_left(p, width = 0.6)) + plot_layout(guides = "collect") +
+pp <- aplot::as.patchwork(m %>% insert_left(p, width = 0.42)) + plot_layout(guides = "collect") +
   plot_annotation(title = expression(italic("Snodgrassella") ~ "lineages differ in discrete functional modules"),
                   caption = sprintf("Cladogram: topology of the core-genome tree (one representative per lineage, no branch lengths). Cell = mean KOs present per MAG / KOs in the module (KofamScan). \nModules: enterobactin entA-F + entD (9 KOs); urease ureA-G (7); polyamines speA/B/D/E (4); type IV secretion virB1-11 + virD4 (12); defence R-M, toxin-antitoxin, CRISPR (10); biofilm pel operon (14).\nMAGs 85-99 %% complete, so compare lineages, not cells. %d of 52 Snodgrassella MAGs annotated; missing: 2 S. communis, 1 C1, 1 C2 and both C3 MAGs (C3 absent).", nrow(li)),
                   theme = theme(plot.title = element_text(size = 17, face = "bold"), plot.caption = element_text(size = 9, colour = "grey40", hjust = 0, lineheight = 1.15))) &
-  theme(legend.position = "bottom", legend.box = "horizontal", legend.justification = "left", legend.title = element_text(size = 11), legend.text = element_text(size = 10.5))
+  theme(legend.position = "bottom", legend.box = "horizontal", legend.box.just = "top", legend.justification = "left", legend.spacing.y = unit(2, "pt"), legend.title = element_text(size = 11), legend.text = element_text(size = 10.5))
 p_out <- pp
 OUT <- "/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/snod_functional_modules"
 ggsave(paste0(OUT, ".png"), p_out, width = 13, height = 7, dpi = 200, bg = "white"); ggsave(paste0(OUT, ".pdf"), p_out, width = 13, height = 7, bg = "white")
