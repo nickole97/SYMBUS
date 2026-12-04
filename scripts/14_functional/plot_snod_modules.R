@@ -21,28 +21,41 @@ df <- bind_rows(lapply(names(MODULES), function(m) { kos <- intersect(MODULES[[m
   summarise(n_mags = n(), mean_kos = mean(n_present), n_module = first(n_module), frac = mean(n_present / n_module), origin = first(origin), .groups = "drop") %>%
   mutate(lineage = factor(lineage, ORDER), module = factor(module, rev(names(MODULES))), label = sprintf("%.1f / %d", mean_kos, n_module))
 n_by <- df %>% distinct(lineage, n_mags, origin)
-xlab_expr <- sapply(as.character(n_by$lineage[order(n_by$lineage)]), function(l) { n <- n_by$n_mags[n_by$lineage == l]
-  if (grepl("^S\\.", l)) sprintf('atop(italic("%s"), "n = %d")', l, n) else sprintf('atop("%s", "n = %d")', l, n) })
+# ── cladogram of the lineages: real topology of the snod_v5 core-genome tree, one representative MAG per lineage, no branch lengths ──
+suppressMessages({ library(ape); library(ggtree); library(aplot); library(patchwork) })
+tr <- read.tree(file.path(PHY, "snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile"))
+tr <- root(tr, outgroup = c("Simonsiella_muelleri", "Rivihabitans_pingtungensis"), resolve.root = TRUE)
+rep_tip <- li %>% group_by(lineage) %>% slice(1) %>% ungroup() %>% select(lineage, mag)
+ct <- keep.tip(tr, rep_tip$mag); ct$tip.label <- rep_tip$lineage[match(ct$tip.label, rep_tip$mag)]; ct$edge.length <- NULL; ct$node.label <- NULL
+td <- n_by %>% transmute(label = as.character(lineage), n_mags, origin, shape = ifelse(n_mags >= 2, "lineage (>= 2 MAGs)", "single MAG"),
+                      md = ifelse(grepl("^S\\.", label), sprintf("<i>%s</i> (n = %d)", label, n_mags), sprintf("%s (n = %d)", label, n_mags)))
+p0 <- ggtree(ct, branch.length = "none", linewidth = 0.5) %<+% td
+p <- p0 + geom_tippoint(aes(fill = origin, shape = shape), size = 4, colour = "grey20", stroke = 0.4) +
+  tiplab_md(p0, "md", offset = 0.45, size = 4.2) +
+  scale_fill_manual(values = ORIGIN_PAL, name = "Lineage origin", breaks = names(ORIGIN_PAL), guide = guide_legend(override.aes = list(shape = 21, size = 4), order = 1)) +
+  scale_shape_manual(values = c("lineage (>= 2 MAGs)" = 24, "single MAG" = 21), name = NULL, guide = guide_legend(order = 2)) +
+  xlim(0, max(node.depth(ct)) * 2.4) + theme_tree()
+ORD <- rev(get_taxa_name(p))
+SHORT <- c("Enterobactin siderophore (entA-F, entD)" = "Enterobactin\nsiderophore", "Urease (ureA-G)" = "Urease", "Polyamine synthesis (speA/B/D/E)" = "Polyamine\nsynthesis",
+           "Type IV secretion (virB1-11, virD4)" = "Type IV\nsecretion", "Defence: R-M, toxin-antitoxin, CRISPR" = "Defence\n(R-M, TA, CRISPR)", "Biofilm matrix (pel operon)" = "Biofilm\n(pel operon)")
 RED <- GENUS_PAL[["Snodgrassella"]]
-p <- ggplot(df, aes(x = lineage, y = module)) +
+m <- ggplot(df, aes(x = module, y = lineage)) +
   geom_tile(aes(fill = frac), colour = "white", linewidth = 1) +
-  geom_text(aes(label = label, colour = frac > 0.55), size = 4, show.legend = FALSE) +
-  # lineage origin strip above the columns (same greys as the tree figures)
-  geom_tile(data = n_by, aes(x = lineage, y = length(MODULES) + 0.85), fill = ORIGIN_PAL[n_by$origin], colour = "grey40", width = 0.96, height = 0.32, inherit.aes = FALSE) +
-  annotate("text", x = 0.35, y = length(MODULES) + 0.85, label = "lineage origin", hjust = 1, size = 3.3, colour = "grey30") +
+  geom_text(aes(label = label, colour = frac > 0.55), size = 3.8, show.legend = FALSE) +
   scale_fill_gradient(low = "grey97", high = RED, limits = c(0, 1), labels = scales::percent, name = "module KOs\npresent") +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "grey15")) +
-  scale_x_discrete(labels = parse(text = xlab_expr), position = "bottom") +
-  coord_cartesian(clip = "off") +
-  labs(title = expression(italic("Snodgrassella") ~ "lineages differ in discrete functional modules"),
-       caption = sprintf("Cell = mean KOs present per MAG / KOs in the module (KofamScan). MAGs 85-99 %% complete, so compare lineages, not cells. Origin strip: black = Colombian deep, grey = Colombian nested, white = known / US.\n%d of 52 Snodgrassella MAGs annotated; missing: 2 S. communis, 1 C1, 1 C2 and both C3 MAGs (C3 absent).", nrow(li)),
-       x = NULL, y = NULL) +
-  theme_minimal(base_size = 14) +
-  theme(panel.grid = element_blank(), axis.text.x = element_text(size = 11.5, colour = "grey10"), axis.text.y = element_text(size = 12.5, colour = "grey10"),
-        plot.title = element_text(size = 17, face = "bold", margin = margin(b = 22)), plot.title.position = "plot",
-        plot.caption = element_text(size = 9, colour = "grey40", hjust = 0, lineheight = 1.15, margin = margin(t = 12)), plot.caption.position = "plot",
-        legend.position = "right", legend.title = element_text(size = 11.5), legend.text = element_text(size = 10.5), plot.margin = margin(10, 14, 8, 10))
+  scale_x_discrete(limits = names(MODULES), labels = SHORT[names(MODULES)], position = "top") +
+  scale_y_discrete(limits = ORD) +
+  labs(x = NULL, y = NULL) + theme_minimal(base_size = 14) +
+  theme(panel.grid = element_blank(), axis.text.x.top = element_text(size = 10.5, colour = "grey10", lineheight = 0.95), axis.text.y = element_blank(),
+        legend.key.width = unit(0.9, "cm"))
+pp <- aplot::as.patchwork(m %>% insert_left(p, width = 0.6)) + plot_layout(guides = "collect") +
+  plot_annotation(title = expression(italic("Snodgrassella") ~ "lineages differ in discrete functional modules"),
+                  caption = sprintf("Cladogram: topology of the core-genome tree (one representative per lineage, no branch lengths). Cell = mean KOs present per MAG / KOs in the module (KofamScan). \nModules: enterobactin entA-F + entD (9 KOs); urease ureA-G (7); polyamines speA/B/D/E (4); type IV secretion virB1-11 + virD4 (12); defence R-M, toxin-antitoxin, CRISPR (10); biofilm pel operon (14). MAGs 85-99 %% complete, so compare lineages, not cells.\n%d of 52 Snodgrassella MAGs annotated; missing: 2 S. communis, 1 C1, 1 C2 and both C3 MAGs (C3 absent).", nrow(li)),
+                  theme = theme(plot.title = element_text(size = 17, face = "bold"), plot.caption = element_text(size = 9, colour = "grey40", hjust = 0, lineheight = 1.15))) &
+  theme(legend.position = "bottom", legend.box = "horizontal", legend.justification = "left", legend.title = element_text(size = 11), legend.text = element_text(size = 10.5))
+p_out <- pp
 OUT <- "/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/snod_functional_modules"
-ggsave(paste0(OUT, ".png"), p, width = 13, height = 6.4, dpi = 200, bg = "white"); ggsave(paste0(OUT, ".pdf"), p, width = 13, height = 6.4, bg = "white")
+ggsave(paste0(OUT, ".png"), p_out, width = 13, height = 7, dpi = 200, bg = "white"); ggsave(paste0(OUT, ".pdf"), p_out, width = 13, height = 7, bg = "white")
 write.table(df %>% select(module, lineage, origin, n_mags, mean_kos, n_module, frac) %>% arrange(module, lineage), paste0(OUT, ".tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 message("Saved ", OUT, ".png")
