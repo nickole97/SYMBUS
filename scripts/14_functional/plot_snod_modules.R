@@ -19,7 +19,7 @@ df <- bind_rows(lapply(names(MODULES), function(m) { kos <- intersect(MODULES[[m
   tibble(mag = rownames(ko), module = m, n_present = if (length(kos)) rowSums(ko[, kos, drop = FALSE]) else 0, n_module = length(MODULES[[m]])) })) %>%
   left_join(li, by = "mag") %>% group_by(module, lineage) %>%
   summarise(n_mags = n(), mean_kos = mean(n_present), n_module = first(n_module), frac = mean(n_present / n_module), origin = first(origin), .groups = "drop") %>%
-  mutate(lineage = factor(lineage, ORDER), module = factor(module, rev(names(MODULES))), label = sprintf("%.1f / %d", mean_kos, n_module))
+  mutate(lineage = factor(lineage, ORDER), module = factor(module, rev(names(MODULES))), label = sprintf("%d%%", round(100 * frac)))
 n_by <- df %>% distinct(lineage, n_mags, origin)
 # ── cladogram of the lineages: real topology of the snod_v5 core-genome tree, one representative MAG per lineage, no branch lengths ──
 suppressMessages({ library(ape); library(ggtree); library(aplot); library(patchwork) })
@@ -51,7 +51,7 @@ m <- ggplot(df, aes(x = module, y = lineage)) +
         legend.key.width = unit(0.9, "cm"))
 pp <- aplot::as.patchwork(m %>% insert_left(p, width = 0.42)) + plot_layout(guides = "collect") +
   plot_annotation(title = expression(italic("Snodgrassella") ~ "lineages differ in discrete functional modules"),
-                  caption = sprintf("Cladogram: topology of the core-genome tree (one representative per lineage, no branch lengths). Cell = mean KOs present per MAG / KOs in the module (KofamScan). \nModules: enterobactin entA-F + entD (9 KOs); urease ureA-G (7); polyamines speA/B/D/E (4); type IV secretion virB1-11 + virD4 (12); defence R-M, toxin-antitoxin, CRISPR (10); biofilm pel operon (14).\nMAGs 85-99 %% complete, so compare lineages, not cells. %d of 52 Snodgrassella MAGs annotated; missing: 2 S. communis, 1 C1, 1 C2 and both C3 MAGs (C3 absent).", nrow(li)),
+                  caption = sprintf("Cladogram: topology of the core-genome tree (one representative per lineage, no branch lengths). Cell = %% of the module's KOs present, averaged over the lineage's MAGs (KofamScan). \nModules: enterobactin entA-F + entD (9 KOs); urease ureA-G (7); polyamines speA/B/D/E (4); type IV secretion virB1-11 + virD4 (12); defence R-M, toxin-antitoxin, CRISPR (10); biofilm pel operon (14).\nMAGs 85-99 %% complete, so compare lineages, not cells. %d of 52 Snodgrassella MAGs annotated; missing: 2 S. communis, 1 C1, 1 C2 and both C3 MAGs (C3 absent).", nrow(li)),
                   theme = theme(plot.title = element_text(size = 17, face = "bold"), plot.caption = element_text(size = 9, colour = "grey40", hjust = 0, lineheight = 1.15))) &
   theme(legend.position = "bottom", legend.box = "horizontal", legend.box.just = "top", legend.justification = "left", legend.spacing.y = unit(2, "pt"), legend.title = element_text(size = 11), legend.text = element_text(size = 10.5))
 p_out <- pp
