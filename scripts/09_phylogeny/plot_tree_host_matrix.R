@@ -27,7 +27,9 @@ host_group <- function(h) {
 
 SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
 TX <- if (SLIDE) 1.3 else 1
-one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h) {
+one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL) {
+  # xf_slide: x-range factor of the tree panel in slide mode (room for tip labels; depends on label length per genus)
+  # method: one-line methods note, printed small and grey as the caption in slide mode
   t <- root(read.tree(treefile), outgroup = outgroups, resolve.root = TRUE)
   a <- ann %>% filter(tree == tree_name) %>% distinct(tip_label_in_tree, .keep_all = TRUE)
   if (SLIDE) t <- drop.tip(t, union(outgroups, a$tip_label_in_tree[a$ani_cluster == "outgroup"]))   # slide: no outgroups at all (rooting + annotated)
@@ -85,7 +87,9 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = NULL, subtitle = NULL) +
     theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
-    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) 2.7 else 2.15))
+    xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) xf_slide else 2.15))
+  if (SLIDE) p <- p + annotate("text", x = max(node.depth.edgelength(t2)) * xf_slide, y = 0.6, hjust = 1, vjust = 0, size = 3.1 * TX, colour = "grey40",
+                               label = "branch length ^0.35 (display transform)")   # note sits just above the axis instead of under the matrix labels
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
@@ -120,8 +124,10 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   if (SLIDE) { out_png <- sub("\\.png$", "_slide.png", out_png); title <- NULL; subtitle <- NULL }
   pp <- aplot::as.patchwork(pp) + patchwork::plot_annotation(title = title, subtitle = if (is.null(subtitle)) NULL else gsub("\n", "<br>", ital_sp_lines(subtitle)),
           theme = theme(plot.title = element_text(size = 17), plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15)))
-  if (SLIDE) pp <- pp + patchwork::plot_layout(guides = "collect") &   # one legend row under the whole figure, frees the right margin for tip labels
-    theme(legend.position = "bottom", legend.box = "horizontal", legend.title = element_text(size = 12 * TX), legend.text = element_text(size = 11 * TX), legend.spacing.x = unit(4, "pt"), legend.key.spacing.x = unit(3, "pt"))
+  if (SLIDE) pp <- (pp + patchwork::plot_layout(guides = "collect") &   # one compact legend row, left-aligned under the tree; methods note bottom-right
+    theme(legend.position = "bottom", legend.box = "horizontal", legend.justification = "left", legend.box.just = "left",
+          legend.title = element_text(size = 11 * TX), legend.text = element_text(size = 10 * TX), legend.spacing.x = unit(4, "pt"), legend.key.spacing.x = unit(3, "pt"))) +
+    patchwork::plot_annotation(caption = method, theme = theme(plot.caption = element_text(size = 8.5 * TX, colour = "grey40", hjust = 1, lineheight = 1.1)))
   W <- if (SLIDE) 16 else 19
   ggsave(out_png, pp, width = W, height = h, dpi = 200, bg = "white")
   ggsave(sub("\\.png$", ".pdf", out_png), pp, width = W, height = h, bg = "white")
@@ -139,7 +145,8 @@ one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_
            "-> C1 (90 % ANI to S. communis), C3 (with S. sp024103515).\n",
            "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
            "the US or both countries -> S. alvi_D, S. communis, S. alvi_C."),
-    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5)
+    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5, xf_slide = 2.05,
+    method = "Core-genome ML tree: 533 single-copy orthologues, 127,575 aa, 62 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle.")
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
     deep = c("G-C2"), nested = c("G-C3"),
     expression(italic("Gilliamella") ~ "lineages and their hosts"),
@@ -151,4 +158,5 @@ one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella
            "-> G-C3 (94.6 % ANI to G. bombi, at the species boundary).\n",
            "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
            "the US or both countries -> G. apicola_C, G-C1, G. bombi, ..."),
-    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5)
+    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5, xf_slide = 2.7,
+    method = "Core-genome ML tree: 959 single-copy orthologues, 284,592 aa, 57 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle.")
