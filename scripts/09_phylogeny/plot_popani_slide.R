@@ -47,16 +47,16 @@ for (sg in names(SUBGENUS_PAL)[names(SUBGENUS_PAL) %in% SP_DF$subgenus]) {
   sp <- SP_DF %>% filter(subgenus == sg) %>% arrange(species)
   for (j in seq_len(nrow(sp))) { y <- y - 1
     rows[[length(rows) + 1]] <- data.frame(y = y, kind = "sp", txt = sprintf('italic("B. %s")%s', sp$species[j], ifelse(sp$country[j] == "Colombia", '*"*"', "")), col = SP_PAL[[sp$species[j]]], stringsAsFactors = FALSE) }
-  y <- y - 0.4
+  y <- y - 0.25
 }
 rows <- bind_rows(rows); hdr <- rows %>% filter(kind == "hdr"); spr <- rows %>% filter(kind == "sp")
 legs <- ggplot() +
   annotate("text", x = 0, y = 0.2, label = "Host species", hjust = 0, size = 4.4, fontface = "bold") +
   geom_text(data = hdr, aes(x = 0, y = y, label = txt), colour = hdr$col, hjust = 0, size = 4.1, fontface = "bold") +
-  geom_tile(data = spr, aes(x = 0.18, y = y), fill = spr$col, width = 0.32, height = 0.72) +
-  geom_text(data = spr, aes(x = 0.45, y = y, label = txt), parse = TRUE, hjust = 0, size = 3.9) +
+  geom_tile(data = spr, aes(x = 0.36, y = y), fill = spr$col, width = 0.72, height = 0.72) +   # square keys (coord_fixed)
+  geom_text(data = spr, aes(x = 0.95, y = y, label = txt), parse = TRUE, hjust = 0, size = 3.9) +
   annotate("text", x = 0, y = min(rows$y) - 1.1, label = "* Colombian; all others US", hjust = 0, size = 3.4, colour = "grey30") +
-  xlim(-0.05, 3.2) + coord_cartesian(clip = "off") + theme_void()
+  xlim(-0.05, 6.5) + coord_fixed(clip = "off") + theme_void()
 # right column: popANI bar (horizontal, labels above, as the prevalence bar of the overview figure) on top, host species below
 l_pop <- get_legend(pA + scale_fill_gradientn(colours = POP_COLS, limits = c(0.975, 1), oob = scales::squish, na.value = "grey90", name = "popANI",
                                                breaks = c(0.975, 0.985, 0.995, 1), labels = c("<= 0.975", "0.985", "0.995", "1")) +
@@ -64,7 +64,7 @@ l_pop <- get_legend(pA + scale_fill_gradientn(colours = POP_COLS, limits = c(0.9
                                                     label.position = "top", ticks.colour = "grey30")) +
                       theme(legend.position = "right", legend.title = element_text(size = 13, face = "bold"), legend.text = element_text(size = 10.5)))
 pp <- (pA | pB) & theme(legend.position = "none")
-fig <- ggdraw() + draw_plot(pp, 0, 0, 0.85, 1) + draw_grob(l_pop, x = 0.84, y = 0.80, width = 0.15, height = 0.16) + draw_plot(legs, 0.865, 0.18, 0.13, 0.55)
+fig <- ggdraw() + draw_plot(pp, 0, 0, 0.85, 1) + draw_grob(l_pop, x = 0.84, y = 0.80, width = 0.15, height = 0.16) + draw_plot(legs, 0.862, 0.30, 0.135, 0.42)
 ggsave("00_metadata/collapsed/popANI_slide.png", fig, width = 16, height = 7.6, dpi = 200, bg = "white")
 ggsave("00_metadata/collapsed/popANI_slide.pdf", fig, width = 16, height = 7.6, bg = "white")
 message("Saved 00_metadata/collapsed/popANI_slide.png")
