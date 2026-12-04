@@ -31,4 +31,6 @@ parse_kegg_brite <- function(keg_file = "~/Desktop/Ch2/ko00001.keg") {
 }
 # sequential heatmap ramp in the Snodgrassella family: white -> blush -> rose -> Snod red -> wine (same contrast steps as the purple
 # ramp of ko_functional_overview.Rmd §15: white, #E8B4E8, #C966D6, #8B2E8B, #3d3195), 2026-12-04
-SNOD_RAMP <- c("#FFFFFF", "#F8CFCF", "#EE8A8C", "#E15759", "#A3283A", "#5C1028")
+SNOD_RAMP <- c("#FFFFFF", "#F0B8BC", "#E15759", "#9B2C3F", "#76204E")
+# lightness profile copied from the purple ramp (L 100 / 79 / 59 / 37 / 28): big steps at the low end, a flat top so that
+# 67 % vs 100 % do not look like different categories; Snod red sits at the midpoint, the top drifts to berry as the purple drifts to violet
