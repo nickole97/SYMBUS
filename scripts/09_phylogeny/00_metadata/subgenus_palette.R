@@ -32,3 +32,22 @@ floria_cell_pal <- function(genus) {
   c("2 strains" = unname(dark), "1 strain" = unname(GENUS_PAL[genus]),
     "detected, not phased" = "#CFCFCF", "not tested (cov < 5x)" = "white")
 }
+
+# ── species tones within a subgenus hue (2026-12-04, popANI slide) ────────────────────────
+# Host species shown as tones of their subgenus colour: US species = darker-to-base ladder of SUBGENUS_PAL
+# (lightness steps in HCL; darkening in "combined" space, lightening in HLS to keep chroma); Colombian species =
+# SUBGENUS_CO_TONE (always the lightest tone of the hue, per the country rule). Returns a named vector species -> hex.
+# df: data.frame with columns species, subgenus, country (one row per species).
+species_tone_pal <- function(df) {
+  df <- unique(df[, c("species", "subgenus", "country")]); out <- character(0)
+  for (sg in unique(df$subgenus)) {
+    base <- SUBGENUS_PAL[[sg]]
+    us <- sort(df$species[df$subgenus == sg & df$country != "Colombia"]); co <- sort(df$species[df$subgenus == sg & df$country == "Colombia"])
+    k <- length(us)
+    amt <- if (k <= 1) 0 else if (k == 2) c(-0.32, 0) else seq(-0.38, 0.12, length.out = k)
+    for (i in seq_along(us)) out[us[i]] <- if (amt[i] < 0) colorspace::darken(base, -amt[i], space = "combined") else if (amt[i] == 0) base else colorspace::lighten(base, amt[i], space = "HLS")
+    cot <- if (sg %in% names(SUBGENUS_CO_TONE)) SUBGENUS_CO_TONE[[sg]] else colorspace::lighten(base, 0.35, space = "HLS")
+    for (i in seq_along(co)) out[co[i]] <- if (i == 1) cot else colorspace::lighten(cot, 0.12 * (i - 1), space = "HLS")
+  }
+  out
+}

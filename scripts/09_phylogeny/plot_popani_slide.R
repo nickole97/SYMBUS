@@ -14,7 +14,7 @@ pop_scale <- function() scale_fill_gradientn(colours = POP_COLS, limits = c(0.97
 
 panel <- function(k, title, question, med_lines) {
   d <- prep_popani(k); td <- d$td; ord <- d$ord; n <- length(ord)
-  td <- td %>% mutate(i = match(label, ord), sp_col = bee_pal[species], ct_col = CTRY[country])
+  td <- td %>% mutate(i = match(label, ord), sp_col = SP_PAL[species], ct_col = CTRY[country])
   g <- d$grid %>% mutate(x = match(a_lab, ord), y = n + 1 - match(b_lab, ord))
   ggplot() +
     geom_tile(data = g, aes(x = x, y = y, fill = popANI), colour = "white", linewidth = 0.4) + pop_scale() +
@@ -37,6 +37,10 @@ medl <- function(k, within, between, unit) {   # medians over all QC'd pairs (ea
   w <- g %>% filter(pair %in% within); b <- g %>% filter(pair %in% between)
   sprintf("within %s:   popANI %.3f  (%d pairs)\nbetween %s:  popANI %.3f  (%d pairs)", unit[1], median(w$popANI), nrow(w), unit[2], median(b$popANI), nrow(b)) }
 
+# species colours: tones of the subgenus hue (US darker-to-base, Colombia = the light country tone), from the central palette file
+SP_DF <- bind_rows(prep_popani("snod_communis")$td, prep_popani("snod")$td) %>% distinct(species, subgenus, country)
+SP_PAL <- species_tone_pal(SP_DF)
+
 pA <- panel("snod_communis", ital_sp("S. communis") %>% paste0(": one country, two host subgenera"),
             "Do strain populations split by host? (US; Pyrobombus vs Thoracobombus)",
             medl("snod_communis", c("Pyro-Pyro", "Thor-Thor"), "Pyro-Thor", c("a subgenus", "subgenera")))
@@ -44,10 +48,10 @@ pB <- panel("snod", ital_sp("S. alvi_D") %>% paste0(": one host subgenus, two co
             "Do strain populations split by geography? (Thoracobombus; Colombia vs US)",
             medl("snod", c("CO-CO", "US-US"), "CO-US", c("a country", "countries")))
 
-# legends: host species (bee palette, italic), country (greys); popANI bar is collected from the panels
-sp_all <- unique(c(prep_popani("snod_communis")$td$species, prep_popani("snod")$td$species))
+# legends: host species (tones of the subgenus colour, grouped by subgenus), country (greys); popANI bar is collected from the panels
+sp_all <- SP_DF %>% arrange(factor(subgenus, names(SUBGENUS_PAL)), country != "Colombia", species) %>% pull(species)
 l_sp <- get_legend(ggplot(data.frame(s = factor(sp_all, sp_all)), aes(x = 1, y = s, fill = s)) + geom_tile() +
-                   scale_fill_manual(values = bee_pal[sp_all], name = "Host species", labels = function(x) parse(text = sprintf('italic("B. %s")', x))) +
+                   scale_fill_manual(values = SP_PAL[sp_all], name = "Host (hue = subgenus)", labels = function(x) parse(text = sprintf('italic("B. %s")', x))) +
                    theme(legend.title = element_text(size = 12), legend.text = element_text(size = 11), legend.key.size = unit(12, "pt")))
 l_ct <- get_legend(ggplot(data.frame(s = factor(names(CTRY), names(CTRY))), aes(x = 1, y = s, fill = s)) + geom_tile() +
                    scale_fill_manual(values = CTRY, name = "Country") +
