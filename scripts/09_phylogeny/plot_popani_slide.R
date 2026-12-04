@@ -57,8 +57,14 @@ legs <- ggplot() +
   geom_text(data = spr, aes(x = 0.45, y = y, label = txt), parse = TRUE, hjust = 0, size = 3.9) +
   annotate("text", x = 0, y = min(rows$y) - 1.1, label = "* Colombian; all others US", hjust = 0, size = 3.4, colour = "grey30") +
   xlim(-0.05, 3.2) + coord_cartesian(clip = "off") + theme_void()
-pp <- (pA | pB) + plot_layout(guides = "collect") & theme(legend.position = "right")
-fig <- ggdraw() + draw_plot(pp, 0, 0, 0.86, 1) + draw_plot(legs, 0.865, 0.42, 0.13, 0.5)
+# right column: popANI bar (horizontal, labels above, as the prevalence bar of the overview figure) on top, host species below
+l_pop <- get_legend(pA + scale_fill_gradientn(colours = POP_COLS, limits = c(0.975, 1), oob = scales::squish, na.value = "grey90", name = "popANI",
+                                               breaks = c(0.975, 0.985, 0.995, 1), labels = c("<= 0.975", "0.985", "0.995", "1")) +
+                      guides(fill = guide_colourbar(direction = "horizontal", title.position = "top", barwidth = unit(2.4, "in"), barheight = unit(0.18, "in"),
+                                                    label.position = "top", ticks.colour = "grey30")) +
+                      theme(legend.position = "right", legend.title = element_text(size = 13, face = "bold"), legend.text = element_text(size = 10.5)))
+pp <- (pA | pB) & theme(legend.position = "none")
+fig <- ggdraw() + draw_plot(pp, 0, 0, 0.85, 1) + draw_grob(l_pop, x = 0.84, y = 0.80, width = 0.15, height = 0.16) + draw_plot(legs, 0.865, 0.18, 0.13, 0.55)
 ggsave("00_metadata/collapsed/popANI_slide.png", fig, width = 16, height = 7.6, dpi = 200, bg = "white")
 ggsave("00_metadata/collapsed/popANI_slide.pdf", fig, width = 16, height = 7.6, bg = "white")
 message("Saved 00_metadata/collapsed/popANI_slide.png")
