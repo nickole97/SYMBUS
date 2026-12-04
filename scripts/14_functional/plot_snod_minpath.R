@@ -42,9 +42,9 @@ ORD <- rev(get_taxa_name(p))
 SHORT <- pname
 RED <- GENUS_PAL[["Snodgrassella"]]
 m <- ggplot(df, aes(x = module, y = lineage)) +
-  geom_tile(aes(fill = frac), colour = "white", linewidth = 1) +
-  geom_text(aes(label = label, colour = frac > 0.55), size = 2.9, show.legend = FALSE) +
-  scale_fill_gradient(low = "grey97", high = RED, limits = c(0, 1), labels = scales::percent, name = "MAGs with the\npathway   ") +
+  geom_tile(aes(fill = frac), colour = "grey80", linewidth = 0.5) +
+  geom_text(aes(label = label, colour = frac > 0.6), size = 2.9, show.legend = FALSE) +
+  scale_fill_gradientn(colours = SNOD_RAMP, limits = c(0, 1), labels = scales::percent, name = "MAGs with the\npathway   ") +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "grey15")) +
   scale_x_discrete(limits = pw_ord, labels = SHORT[pw_ord], position = "top") +
   scale_y_discrete(limits = ORD) +

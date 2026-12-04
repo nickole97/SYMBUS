@@ -40,9 +40,9 @@ SHORT <- c("Enterobactin siderophore (entA-F, entD)" = "Enterobactin\nsiderophor
            "Type IV secretion (virB1-11, virD4)" = "Type IV\nsecretion", "Defence: R-M, toxin-antitoxin, CRISPR" = "Defence\n(R-M, TA, CRISPR)", "Biofilm matrix (pel operon)" = "Biofilm\n(pel operon)")
 RED <- GENUS_PAL[["Snodgrassella"]]
 m <- ggplot(df, aes(x = module, y = lineage)) +
-  geom_tile(aes(fill = frac), colour = "white", linewidth = 1) +
-  geom_text(aes(label = label, colour = frac > 0.55), size = 3.8, show.legend = FALSE) +
-  scale_fill_gradient(low = "grey97", high = RED, limits = c(0, 1), labels = scales::percent, name = "module KOs\npresent") +
+  geom_tile(aes(fill = frac), colour = "grey80", linewidth = 0.5) +
+  geom_text(aes(label = label, colour = frac > 0.6), size = 3.8, show.legend = FALSE) +
+  scale_fill_gradientn(colours = SNOD_RAMP, limits = c(0, 1), labels = scales::percent, name = "module KOs\npresent") +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "grey15")) +
   scale_x_discrete(limits = names(MODULES), labels = SHORT[names(MODULES)], position = "top") +
   scale_y_discrete(limits = ORD) +
