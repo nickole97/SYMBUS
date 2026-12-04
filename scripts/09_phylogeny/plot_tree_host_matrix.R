@@ -171,21 +171,24 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       if (length(tips) >= 2) tibble(node = getMRCA(t2, tips), tip = NA) else tibble(node = which(t2$tip.label == tips), tip = tips) })) %>%
       bind_cols(hn %>% select(n_mags, r, p, sig_strict)) %>%
       group_by(node) %>% slice_max(n_mags, n = 1, with_ties = FALSE) %>% ungroup()  # nested tested nodes that fall inside one collapsed lineage: keep the outermost
-    rcol <- function(r) colorRampPalette(c("#2166AC", "white", "#B2182B"))(201)[round((r + 1) * 100) + 1]
-    xy <- p$data %>% select(node, x, y) %>% inner_join(hm, by = "node") %>% mutate(fill = rcol(r), lab = sprintf("R %.2f", r))
+    # three classes for the talk: co-diversifying (Prasad criterion) red; correlated but below the R cutoff pink; tested, no signal grey
+    cls <- function(r, p, strict) ifelse(strict, "red", ifelse(p < 0.01 & r >= 0.5, "pink", "grey"))
+    cls_fill <- c(red = "#B2182B", pink = "#F4A6A6", grey = "grey88"); cls_size <- c(red = 6, pink = 4.2, grey = 3)
+    xy <- p$data %>% select(node, x, y) %>% inner_join(hm, by = "node") %>%
+      mutate(cls = cls(r, p, sig_strict), fill = cls_fill[cls], sz = cls_size[cls], lab = sprintf("R %.2f", r))
     inner <- xy %>% filter(is.na(tip)); at_tip <- xy %>% filter(!is.na(tip))
     # nodes inside a collapsed lineage: small point + "within lineage: R" as a sub-line under the lineage label
     inner <- inner %>% mutate(hj = ifelse(x < 0.25 * max(x), -0.2, 1.15))   # label to the right for nodes at the left edge (root)
     at_tip <- at_tip %>% mutate(xs = x + 0.17, ys = y - 0.42)
     p <- p +
-      geom_point(data = inner, aes(x = x, y = y), fill = inner$fill, size = ifelse(inner$sig_strict, 6, 3.6), shape = 21, colour = "black", stroke = 0.6, inherit.aes = FALSE) +
+      geom_point(data = inner, aes(x = x, y = y), fill = inner$fill, size = inner$sz, shape = 21, colour = "grey20", stroke = 0.5, inherit.aes = FALSE) +
       geom_text(data = inner, aes(x = x, y = y, label = lab), size = 3 * TX, hjust = inner$hj, vjust = -0.55, colour = "grey20", fontface = ifelse(inner$sig_strict, "bold", "plain"), inherit.aes = FALSE) +
-      geom_point(data = at_tip, aes(x = xs, y = ys), fill = at_tip$fill, size = ifelse(at_tip$sig_strict, 4.2, 2.8), shape = 21, colour = "black", stroke = 0.5, inherit.aes = FALSE) +
+      geom_point(data = at_tip, aes(x = xs, y = ys), fill = at_tip$fill, size = at_tip$sz * 0.7, shape = 21, colour = "grey20", stroke = 0.5, inherit.aes = FALSE) +
       geom_text(data = at_tip, aes(x = xs + 0.08, y = ys, label = paste("within lineage:", lab)), size = 2.7 * TX, hjust = 0, vjust = 0.5, colour = "grey30", fontface = ifelse(at_tip$sig_strict, "bold", "plain"), inherit.aes = FALSE)
     sm <- readLines(sprintf("cophylogeny/%s/hommola_summary.txt", tree_name))
     n_tested <- as.integer(sub(".* (\\d+) nodes tested.*", "\\1", sm[1])); n_sig <- as.integer(sub(".*: (\\d+) .*", "\\1", sm[2]))
     null_mean <- sub(".*mean ([0-9.]+), max.*", "\\1", sm[3]); emp_p <- sub(".*= ([0-9.]+)$", "\\1", sm[4])
-    hom_line <- sprintf("Hommola co-diversification test node by node (Prasad et al. 2025): point at each tested node (>= 7 MAGs, >= 3 host species); fill = R (blue -1, white 0, red +1); large = R > 0.75 & p < 0.01.\n'within lineage' = node inside a collapsed triangle. %d of %d nodes co-diversify; expected %s under host-label shuffling (1000x), P = %s.",
+    hom_line <- sprintf("Hommola test node by node (criteria of Prasad et al. 2025; nodes with >= 7 MAGs, >= 3 host species). RED = co-diversifying (R > 0.75, p < 0.01); PINK = correlated, below the R cutoff (p < 0.01, R >= 0.5); GREY = no signal.\n'within lineage' = node inside a collapsed triangle. %d of %d nodes co-diversify; expected %s under host-label shuffling (1000x), P = %s.",
                         n_sig, n_tested, null_mean, emp_p)
   }
   # ── matrix panel ──
