@@ -146,7 +146,8 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     geom_nodelab(size = 2.8 * TX, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
     tiplab_md(p0, "text", offset = 0.12, size = if (SLIDE) 4.6 else 3.9, colour_col = "txtcol") +
-    scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
+    scale_fill_manual(values = origin_pal, name = "Colombian lineage", breaks = c("Colombian, deep", "Colombian, nested"), labels = c("deep", "nested"),
+                      guide = guide_legend(override.aes = list(shape = 22, size = 5))) +   # white tips (described species or US lineages) need no key
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL, guide = if (SLIDE) "none" else "legend") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = NULL, subtitle = NULL) +
@@ -240,8 +241,8 @@ one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_
            "species -> C2 + C4, the deepest split of the genus.\n",
            "**GREY** Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
            "-> C1 (90 % ANI to S. communis), C3 (with S. sp024103515).\n",
-           "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
-           "the US or both countries -> S. alvi_D, S. communis, S. alvi_C."),
+           "**WHITE** all other lineages: a described species (ANI >= 95 %; MAGs from either country) or a lineage\n",
+           "found in the US -> S. alvi_D, S. communis, S. alvi_C, S. sp024103515 (Colombian MAG, described species)."),
     "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5, xf_slide = 2.4, ani_file = "~/Desktop/Ch2/snod_v5_allvsall.tsv",
     method = "Core-genome ML tree: 533 single-copy orthologues, 127,575 aa, 62 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle; reference genomes of one species collapsed to one tip.")
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
@@ -253,7 +254,7 @@ one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella
            "-> G-C2 (87 % ANI to G-C1).\n",
            "**GREY** Colombian, nested: only Colombian MAGs, sister to or inside a known species\n",
            "-> G-C3 (94.6 % ANI to G. bombi, at the species boundary).\n",
-           "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
-           "the US or both countries -> G. apicola_C, G-C1, G. bombi, ..."),
+           "**WHITE** all other lineages: a described species (ANI >= 95 %; MAGs from either country) or a lineage\n",
+           "found in the US -> G. apicola_C, G. apicola_M, G. bombi, G-C1 (US-only, no described species), ..."),
     "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5, xf_slide = 2.1, ani_file = "~/Desktop/Ch2/gilli_allvsall.tsv",
     method = "Core-genome ML tree: 959 single-copy orthologues, 284,592 aa, 57 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle; reference genomes of one species collapsed to one tip.")
