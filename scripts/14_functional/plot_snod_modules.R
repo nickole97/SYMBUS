@@ -32,7 +32,7 @@ td <- n_by %>% transmute(label = as.character(lineage), n_mags, origin, shape = 
 p0 <- ggtree(ct, branch.length = "none", linewidth = 0.5) %<+% td
 p <- p0 + geom_tippoint(aes(fill = origin, shape = shape), size = 4, colour = "grey20", stroke = 0.4) +
   tiplab_md(p0, "md", offset = 0.45, size = 4.2) +
-  scale_fill_manual(values = ORIGIN_PAL, name = "Lineage origin", breaks = names(ORIGIN_PAL), guide = guide_legend(override.aes = list(shape = 22, size = 5), order = 1, nrow = 2, byrow = TRUE)) +
+  scale_fill_manual(values = ORIGIN_PAL, name = "Colombian lineage", breaks = c("Colombian, deep", "Colombian, nested"), labels = c("deep", "nested"), guide = guide_legend(override.aes = list(shape = 22, size = 5), order = 1, nrow = 2)) +
   scale_shape_manual(values = c("lineage (>= 2 MAGs)" = 24, "single MAG" = 21), name = NULL, guide = guide_legend(order = 2, nrow = 2)) +
   xlim(0, max(node.depth(ct)) * 1.75) + theme_tree()
 ORD <- rev(get_taxa_name(p))
