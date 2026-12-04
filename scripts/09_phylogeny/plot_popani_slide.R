@@ -12,23 +12,19 @@ POP_COLS <- c("#FDE725", "#5DC863", "#21908C", "#3B528B", "#440154")
 pop_scale <- function() scale_fill_gradientn(colours = POP_COLS, limits = c(0.975, 1), oob = scales::squish, na.value = "grey90", name = "popANI",
                                              breaks = c(0.975, 0.98, 0.985, 0.99, 0.995, 1), labels = c("<= 0.975", "0.980", "0.985", "0.990", "0.995", "1"))
 
-panel <- function(k, title, question, med_lines) {
+panel <- function(k, title, med_lines) {
   d <- prep_popani(k); td <- d$td; ord <- d$ord; n <- length(ord)
   td <- td %>% mutate(i = match(label, ord), sp_col = SP_PAL[species], ct_col = CTRY[country])
   g <- d$grid %>% mutate(x = match(a_lab, ord), y = n + 1 - match(b_lab, ord))
   ggplot() +
     geom_tile(data = g, aes(x = x, y = y, fill = popANI), colour = "white", linewidth = 0.4) + pop_scale() +
-    # strips: host species (inner) and country (outer), along the left and the bottom
+    # host-species strip (tone of the subgenus hue) along the left and the bottom
     geom_tile(data = td, aes(x = -0.2, y = n + 1 - i), fill = td$sp_col, width = 0.7, height = 1) +
-    geom_tile(data = td, aes(x = -1.0, y = n + 1 - i), fill = td$ct_col, width = 0.7, height = 1) +
     geom_tile(data = td, aes(x = i, y = -0.2), fill = td$sp_col, width = 1, height = 0.7) +
-    geom_tile(data = td, aes(x = i, y = -1.0), fill = td$ct_col, width = 1, height = 0.7) +
-    annotate("text", x = -0.2, y = n + 1.1, label = "host", size = 3, colour = "grey30", angle = 90, hjust = 0, vjust = 0.5) +
-    annotate("text", x = -1.0, y = n + 1.1, label = "country", size = 3, colour = "grey30", angle = 90, hjust = 0, vjust = 0.5) +
     coord_fixed(clip = "off") +
-    labs(title = title, subtitle = question, caption = med_lines) +
+    labs(title = title, caption = med_lines) +
     theme_void(base_size = 13) +
-    theme(plot.title = element_markdown(size = 17, face = "bold"), plot.subtitle = element_text(size = 12.5, colour = "grey25", margin = margin(b = 10)),
+    theme(plot.title = element_markdown(size = 18, face = "bold", margin = margin(b = 10)),
           plot.caption = element_text(size = 12.5, hjust = 0, colour = "grey15", lineheight = 1.25, margin = margin(t = 12)), plot.caption.position = "plot",
           plot.title.position = "plot", legend.position = "right", plot.margin = margin(8, 14, 8, 8))
 }
@@ -41,24 +37,28 @@ medl <- function(k, within, between, unit) {   # medians over all QC'd pairs (ea
 SP_DF <- bind_rows(prep_popani("snod_communis")$td, prep_popani("snod")$td) %>% distinct(species, subgenus, country)
 SP_PAL <- species_tone_pal(SP_DF)
 
-pA <- panel("snod_communis", ital_sp("S. communis") %>% paste0(": one country, two host subgenera"),
-            "Do strain populations split by host? (US; Pyrobombus vs Thoracobombus)",
-            medl("snod_communis", c("Pyro-Pyro", "Thor-Thor"), "Pyro-Thor", c("a subgenus", "subgenera")))
-pB <- panel("snod", ital_sp("S. alvi_D") %>% paste0(": one host subgenus, two countries"),
-            "Do strain populations split by geography? (Thoracobombus; Colombia vs US)",
-            medl("snod", c("CO-CO", "US-US"), "CO-US", c("a country", "countries")))
+pA <- panel("snod_communis", ital_sp("S. communis"), medl("snod_communis", c("Pyro-Pyro", "Thor-Thor"), "Pyro-Thor", c("a subgenus", "subgenera")))
+pB <- panel("snod", ital_sp("S. alvi_D"), medl("snod", c("CO-CO", "US-US"), "CO-US", c("a country", "countries")))
 
-# legends: host species (tones of the subgenus colour, grouped by subgenus), country (greys); popANI bar is collected from the panels
-sp_all <- SP_DF %>% arrange(factor(subgenus, names(SUBGENUS_PAL)), country != "Colombia", species) %>% pull(species)
-l_sp <- get_legend(ggplot(data.frame(s = factor(sp_all, sp_all)), aes(x = 1, y = s, fill = s)) + geom_tile() +
-                   scale_fill_manual(values = SP_PAL[sp_all], name = "Host (hue = subgenus)", labels = function(x) parse(text = sprintf('italic("B. %s")', x))) +
-                   theme(legend.title = element_text(size = 12), legend.text = element_text(size = 11), legend.key.size = unit(12, "pt")))
-l_ct <- get_legend(ggplot(data.frame(s = factor(names(CTRY), names(CTRY))), aes(x = 1, y = s, fill = s)) + geom_tile() +
-                   scale_fill_manual(values = CTRY, name = "Country") +
-                   theme(legend.title = element_text(size = 12), legend.text = element_text(size = 11), legend.key.size = unit(12, "pt")))
-legs <- plot_grid(l_sp, l_ct, ncol = 1, align = "v", rel_heights = c(1.6, 1))
+# host legend, hand-built: subgenus headers in the subgenus colour, species as tiles in their tone, Colombian species starred
+rows <- list(); y <- 0
+for (sg in names(SUBGENUS_PAL)[names(SUBGENUS_PAL) %in% SP_DF$subgenus]) {
+  y <- y - 1; rows[[length(rows) + 1]] <- data.frame(y = y, kind = "hdr", txt = sg, col = SUBGENUS_PAL[[sg]], stringsAsFactors = FALSE)
+  sp <- SP_DF %>% filter(subgenus == sg) %>% arrange(species)
+  for (j in seq_len(nrow(sp))) { y <- y - 1
+    rows[[length(rows) + 1]] <- data.frame(y = y, kind = "sp", txt = sprintf('italic("B. %s")%s', sp$species[j], ifelse(sp$country[j] == "Colombia", '*"*"', "")), col = SP_PAL[[sp$species[j]]], stringsAsFactors = FALSE) }
+  y <- y - 0.4
+}
+rows <- bind_rows(rows); hdr <- rows %>% filter(kind == "hdr"); spr <- rows %>% filter(kind == "sp")
+legs <- ggplot() +
+  annotate("text", x = 0, y = 0.2, label = "Host species", hjust = 0, size = 4.4, fontface = "bold") +
+  geom_text(data = hdr, aes(x = 0, y = y, label = txt), colour = hdr$col, hjust = 0, size = 4.1, fontface = "bold") +
+  geom_tile(data = spr, aes(x = 0.18, y = y), fill = spr$col, width = 0.32, height = 0.72) +
+  geom_text(data = spr, aes(x = 0.45, y = y, label = txt), parse = TRUE, hjust = 0, size = 3.9) +
+  annotate("text", x = 0, y = min(rows$y) - 1.1, label = "* Colombian; all others US", hjust = 0, size = 3.4, colour = "grey30") +
+  xlim(-0.05, 3.2) + coord_cartesian(clip = "off") + theme_void()
 pp <- (pA | pB) + plot_layout(guides = "collect") & theme(legend.position = "right")
-fig <- ggdraw() + draw_plot(pp, 0, 0, 0.86, 1) + draw_plot(legs, 0.86, 0.55, 0.14, 0.4)
+fig <- ggdraw() + draw_plot(pp, 0, 0, 0.86, 1) + draw_plot(legs, 0.865, 0.42, 0.13, 0.5)
 ggsave("00_metadata/collapsed/popANI_slide.png", fig, width = 16, height = 7.6, dpi = 200, bg = "white")
 ggsave("00_metadata/collapsed/popANI_slide.pdf", fig, width = 16, height = 7.6, bg = "white")
 message("Saved 00_metadata/collapsed/popANI_slide.png")
