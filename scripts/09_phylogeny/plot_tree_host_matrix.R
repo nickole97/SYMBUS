@@ -25,9 +25,12 @@ host_group <- function(h) {
             sp %in% names(subgenus_of) ~ unname(subgenus_of[sp]), TRUE ~ "other")
 }
 
+SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
+TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h) {
   t <- root(read.tree(treefile), outgroup = outgroups, resolve.root = TRUE)
   a <- ann %>% filter(tree == tree_name) %>% distinct(tip_label_in_tree, .keep_all = TRUE)
+  if (SLIDE) t <- drop.tip(t, union(outgroups, a$tip_label_in_tree[a$ani_cluster == "outgroup"]))   # slide: no outgroups at all (rooting + annotated)
   a <- a[match(t$tip.label, a$tip_label_in_tree), ]; stopifnot(!any(is.na(a$tip_label_in_tree)))
   a$is_mag <- !a$ani_cluster %in% c("reference", "outgroup")
   a$host   <- ifelse(a$is_mag, paste("Bombus", a$host_species), a$host_species)
@@ -64,6 +67,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     mutate(country = ifelse(country %in% c("Colombia", "US"), country, "Reference")) %>%
     count(row, host, country, name = "n") %>%
     mutate(group = factor(host_group(host), grp_order))
+  if (SLIDE) mat <- mat %>% filter(grepl("^Bombus", host))                     # slide: Bombus host columns only
   host_levels <- mat %>% distinct(host, group) %>% arrange(group, host) %>% pull(host)
   mat$host <- factor(mat$host, host_levels)
   # ── tree panel ──
@@ -73,15 +77,15 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   origin_pal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
   p0 <- ggtree(t2, linewidth = 0.45) %<+% d
   p <- p0 +
-    geom_nodelab(size = 2.8, hjust = 1.3, colour = "grey45") +
+    geom_nodelab(size = 2.8 * TX, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
-    tiplab_md(p0, "text", offset = 0.12, size = 3.9, colour_col = "txtcol") +
+    tiplab_md(p0, "text", offset = 0.12, size = 3.9 * TX, colour_col = "txtcol") +
     scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
-    scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL) +
+    scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL, guide = if (SLIDE) "none" else "legend") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = NULL, subtitle = NULL) +
     theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
-    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * 2.15)
+    xlab("branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) 2.7 else 2.15))
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
@@ -95,25 +99,30 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   # subgenus names in a thin strip above the matrix (own panel, x aligned by aplot)
   hh <- mat %>% distinct(host, group) %>% left_join(strip %>% select(group, band), by = "group")
   hdr <- ggplot(hh, aes(x = host, y = 1)) + geom_tile(fill = hh$band, width = 1, height = 1) +
-    annotate("text", x = (strip$xmin + strip$xmax) / 2, y = 1, label = strip$lab, colour = colorspace::darken(grp_pal[as.character(strip$group)], 0.15), fontface = "bold", size = 3.4) +
-    theme_void()
+    annotate("text", x = (strip$xmin + strip$xmax) / 2, y = 1, label = strip$lab, colour = colorspace::darken(grp_pal[as.character(strip$group)], 0.15), fontface = "bold", size = 3.4 * TX) +
+    theme_void() + coord_cartesian(clip = "off")
   m <- ggplot(mat, aes(x = host, y = row)) +
     annotate("rect", xmin = strip$xmin, xmax = strip$xmax, ymin = -Inf, ymax = Inf, fill = strip$band) +   # bands under the points
     geom_point(aes(size = n, colour = group, shape = country), stroke = 0.8) +
-    geom_text(aes(label = ifelse(n > 1, n, "")), size = 3, colour = "white", fontface = "bold") +
-    scale_colour_manual(values = grp_pal, name = "Host group") +
+    geom_text(aes(label = ifelse(n > 1, n, "")), size = 3 * TX, colour = "white", fontface = "bold") +
+    scale_colour_manual(values = grp_pal, name = "Host group", guide = if (SLIDE) "none" else "legend") +
     scale_shape_manual(values = c(Colombia = 16, US = 17, Reference = 15), name = "Country") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), name = "MAGs") +
     scale_x_discrete(labels = function(x) axis_sp(sub("^Bombus ", "B. ", x))) +
-    labs(x = NULL, y = NULL, caption = "Matrix: number of MAGs of each lineage (row) recovered from each host (column); reference genomes show the host they were isolated from.") +
+    labs(x = NULL, y = NULL, caption = if (SLIDE) NULL else "Matrix: number of MAGs of each lineage (row) recovered from each host (column); reference genomes show the host they were isolated from.") +
     theme_minimal(base_size = 13) +
-    theme(axis.text.x = element_text(angle = 50, hjust = 1, size = 10.5), axis.text.y = element_blank(),
-          panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "white"), legend.position = "right")
-  pp <- m %>% insert_top(hdr, height = 0.045) %>% insert_left(p, width = 1.1)
-  pp <- aplot::as.patchwork(pp) + patchwork::plot_annotation(title = title, subtitle = gsub("\n", "<br>", ital_sp_lines(subtitle)),
+    theme(axis.text.x = element_text(angle = 50, hjust = 1, size = 10.5 * TX), axis.text.y = element_blank(),
+          panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "white"), legend.position = if (SLIDE) "bottom" else "right")
+  if (SLIDE) m <- m + scale_y_discrete(limits = rev(get_taxa_name(p)))   # keep every tip as a row even when its hosts were filtered out
+  pp <- m %>% insert_top(hdr, height = 0.045) %>% insert_left(p, width = if (SLIDE) 1.5 else 1.1)
+  if (SLIDE) { out_png <- sub("\\.png$", "_slide.png", out_png); title <- NULL; subtitle <- NULL }
+  pp <- aplot::as.patchwork(pp) + patchwork::plot_annotation(title = title, subtitle = if (is.null(subtitle)) NULL else gsub("\n", "<br>", ital_sp_lines(subtitle)),
           theme = theme(plot.title = element_text(size = 17), plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15)))
-  ggsave(out_png, pp, width = 19, height = h, dpi = 200)
-  ggsave(sub("\\.png$", ".pdf", out_png), pp, width = 19, height = h)
+  if (SLIDE) pp <- pp + patchwork::plot_layout(guides = "collect") &   # one legend row under the whole figure, frees the right margin for tip labels
+    theme(legend.position = "bottom", legend.box = "horizontal", legend.title = element_text(size = 12 * TX), legend.text = element_text(size = 11 * TX), legend.spacing.x = unit(4, "pt"), legend.key.spacing.x = unit(3, "pt"))
+  W <- if (SLIDE) 16 else 19
+  ggsave(out_png, pp, width = W, height = h, dpi = 200, bg = "white")
+  ggsave(sub("\\.png$", ".pdf", out_png), pp, width = W, height = h, bg = "white")
   message("Saved ", out_png, "  (", Ntip(t2), " tips; ", length(host_levels), " host columns)")
 }
 
