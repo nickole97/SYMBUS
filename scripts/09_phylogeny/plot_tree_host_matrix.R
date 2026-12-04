@@ -18,6 +18,19 @@ source("00_metadata/subgenus_palette.R"); grp_pal <- SUBGENUS_PAL
 grp_pal[["Meliponini"]] <- "grey45"; grp_pal[["other"]] <- "grey70"   # figure-local: reference hosts in neutral shades, Apis stays black
 source("00_metadata/label_helpers.R")
 
+# host list for a collapsed group of references: genus abbreviated when > 1 host, each species name italicised on its own
+hosts_fmt <- function(h) {
+  h <- unique(h)
+  sp <- grepl("^[A-Z][a-z]+ [a-z]+( [a-z]+)?$", h) & !h %in% c("Stingless bee", "Unknown")
+  if (length(h) > 1) {                                       # "A. florea, andreniformis, cerana"; "A. mellifera, A. m. iberiensis"
+    w <- strsplit(h, " "); prev <- NULL
+    for (i in seq_along(h)) { if (!sp[i]) next; g <- w[[i]][1]; e <- w[[i]][-1]
+      if (!is.null(prev) && prev[1] == g) { if (length(e) > 1 && e[1] == prev[2]) h[i] <- paste(substr(g, 1, 1), ". ", substr(e[1], 1, 1), ". ", e[2], sep = "") else h[i] <- paste(e, collapse = " ") }
+      else h[i] <- paste0(substr(g, 1, 1), ". ", paste(e, collapse = " "))
+      prev <- c(g, e[1]) }
+  }
+  paste(ifelse(sp, sprintf("<i>%s</i>", h), h), collapse = ", ")
+}
 ital_sp_lines <- function(txt) gsub("\\b([SG]\\. [a-z][A-Za-z0-9_]*)", "<i>\\1</i>", txt, perl = TRUE)
 host_group <- function(h) {
   sp <- sub("^Bombus ", "", h)
@@ -27,7 +40,9 @@ host_group <- function(h) {
 
 SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
 TX <- if (SLIDE) 1.3 else 1
-one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL) {
+one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
+  # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
+  #           members of that lineage (monophyly test + collapse), so a same-species reference sitting inside a clade no longer blocks the triangle
   # xf_slide: x-range factor of the tree panel in slide mode (room for tip labels; depends on label length per genus)
   # method: one-line methods note, printed small and grey as the caption in slide mode
   t <- root(read.tree(treefile), outgroup = outgroups, resolve.root = TRUE)
@@ -36,15 +51,52 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   a <- a[match(t$tip.label, a$tip_label_in_tree), ]; stopifnot(!any(is.na(a$tip_label_in_tree)))
   a$is_mag <- !a$ani_cluster %in% c("reference", "outgroup")
   a$host   <- ifelse(a$is_mag, paste("Bombus", a$host_species), a$host_species)
-  # ── collapse lineages (same rule as plot_trees_collapsed.R) ──
+  # ── collapse lineages (rule of plot_trees_collapsed.R, plus same-species references) ──
   groups <- a %>% filter(is_mag) %>% group_by(ani_cluster) %>% filter(n() >= 2) %>% summarise(tips = list(tip_label_in_tree), n = n(), .groups = "drop")
-  keep_rep <- character(0); drop <- character(0); stem_len <- list()
+  ref_in <- list()                                                             # cluster -> reference tips with >= 95 % ANI to its MAGs
+  if (!is.null(ani_file)) {
+    ani <- read.delim(ani_file, header = FALSE)[, 1:3]; names(ani) <- c("q", "r", "ani")
+    ani$q <- sub("\\.(fa|fna|fasta)$", "", basename(ani$q)); ani$r <- sub("\\.(fa|fna|fasta)$", "", basename(ani$r))
+    refs <- a$tip_label_in_tree[!a$is_mag & a$ani_cluster == "reference"]
+    ref_sp <- setNames(sub(";.*", "", a$gtdb_classification), a$tip_label_in_tree)          # e.g. "G. apicola", "Gilliamella sp.", "S. communis"
+    name_ok <- function(ref, cl) { r <- ref_sp[[ref]]; r == cl || grepl(" sp\\.$", r) || r == sub("_[A-Z]+$", "", cl) }   # same name, unnamed, or same species sans GTDB suffix
+    for (i in seq_len(nrow(groups))) {
+      hit <- ani %>% filter(q %in% groups$tips[[i]], r %in% refs) %>% group_by(r) %>% summarise(ani = max(ani), .groups = "drop") %>% filter(ani >= 95)
+      if (!nrow(hit)) next
+      ok <- sapply(hit$r, name_ok, cl = groups$ani_cluster[i])
+      if (any(!ok)) message("  ", groups$ani_cluster[i], ": reference >= 95 % but named otherwise, NOT merged: ", paste(sprintf("%s = %s (%.1f %%)", hit$r[!ok], ref_sp[hit$r[!ok]], hit$ani[!ok]), collapse = ", "))
+      hit <- hit[ok, ]
+      if (nrow(hit)) { ref_in[[groups$ani_cluster[i]]] <- hit$r; message("  ", groups$ani_cluster[i], ": reference(s) within species, collapsed with it: ", paste(sprintf("%s (%.1f %%)", hit$r, hit$ani), collapse = ", ")) }
+    }
+  }
+  keep_rep <- character(0); drop <- character(0); stem_len <- list(); absorbed <- character(0)
   for (i in seq_len(nrow(groups))) {
-    tips <- groups$tips[[i]]
-    if (!is.monophyletic(t, tips)) { message("  not monophyletic, left open: ", groups$ani_cluster[i]); next }
+    cl <- groups$ani_cluster[i]; tips <- c(groups$tips[[i]], ref_in[[cl]])
+    if (!is.monophyletic(t, tips)) {                                           # a same-species reference breaks monophyly -> collapse the MAGs alone
+      if (length(ref_in[[cl]])) { message("  ", cl, ": with its reference(s) not monophyletic, collapsing MAGs only"); ref_in[[cl]] <- NULL; tips <- groups$tips[[i]] }
+      if (!is.monophyletic(t, tips)) { message("  not monophyletic, left open: ", cl); next }
+    }
     m <- getMRCA(t, tips); stem_len[[tips[1]]] <- t$edge.length[t$edge[, 2] == m]
     keep_rep <- c(keep_rep, tips[1]); drop <- c(drop, tips[-1])
+    if (length(ref_in[[cl]])) absorbed <- c(absorbed, setNames(rep(tips[1], length(ref_in[[cl]])), ref_in[[cl]]))   # ref tip -> representative tip
   }
+  # ── collapse groups of reference genomes that are one species (>= 95 % ANI to each other, monophyletic) ──
+  ref_groups <- list()
+  if (!is.null(ani_file)) {
+    refs_left <- setdiff(refs, names(absorbed))
+    pr <- ani %>% filter(q %in% refs_left, r %in% refs_left, q != r, ani >= 95)
+    if (nrow(pr)) {
+      comp <- igraph::components(igraph::graph_from_data_frame(pr[, c("q", "r")], directed = FALSE, vertices = data.frame(name = refs_left)))$membership
+      for (k in unique(comp)) {
+        mem <- names(comp)[comp == k]; if (length(mem) < 2) next
+        if (!is.monophyletic(t, mem)) { message("  reference species not monophyletic, left open: ", paste(mem, collapse = ", ")); next }
+        m <- getMRCA(t, mem); stem_len[[mem[1]]] <- t$edge.length[t$edge[, 2] == m]
+        drop <- c(drop, mem[-1]); ref_groups[[mem[1]]] <- mem
+        message("  reference species collapsed: ", ref_sp[[mem[1]]], " x", length(mem), " [", paste(unique(a$host_species[match(mem, a$tip_label_in_tree)]), collapse = ", "), "]")
+      }
+    }
+  }
+  ref_rep <- setNames(rep(names(ref_groups), lengths(ref_groups)), unlist(ref_groups))       # member ref tip -> representative tip
   t2 <- drop.tip(t, drop)
   for (rep in names(stem_len)) t2$edge.length[t2$edge[, 2] == which(t2$tip.label == rep)] <- stem_len[[rep]]
   rep_of <- setNames(a$ani_cluster[match(keep_rep, a$tip_label_in_tree)], keep_rep)
@@ -56,7 +108,14 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
            origin  = case_when(ani_cluster %in% deep ~ "Colombian, deep", ani_cluster %in% nested ~ "Colombian, nested",
                                is_mag ~ "known species / US lineages", ani_cluster == "outgroup" ~ "outgroup", TRUE ~ "reference"),
            type    = case_when(!is.na(rep_of) ~ "lineage (collapsed)", is_mag ~ "single MAG", ani_cluster == "outgroup" ~ "outgroup", TRUE ~ "reference genome"),
-           text    = case_when(!is.na(rep_of) ~ sprintf("**%s (%d MAGs)**", ital_sp(rep_of), n_mags),
+           n_ref   = ifelse(!is.na(rep_of), sapply(tip_label_in_tree, function(x) sum(absorbed == x)), 0L),
+           n_grp   = sapply(tip_label_in_tree, function(x) length(ref_groups[[x]])),
+           hosts   = sapply(tip_label_in_tree, function(x) if (length(ref_groups[[x]])) hosts_fmt(a$host_species[match(ref_groups[[x]], a$tip_label_in_tree)]) else NA),
+           lineage = sapply(seq_along(tip_label_in_tree), function(i) { g <- ref_groups[[tip_label_in_tree[i]]]; if (!length(g)) return(lineage[i])
+                       nm <- unique(ref_sp[g]); named <- nm[!grepl(" sp\\.$", nm)]; if (length(named)) named[1] else nm[1] }),   # prefer a named species for the group label
+           text    = case_when(!is.na(rep_of) & n_ref > 0 ~ sprintf("**%s (%d MAGs + %d ref)**", ital_sp(rep_of), n_mags, n_ref),
+                               !is.na(rep_of) ~ sprintf("**%s (%d MAGs)**", ital_sp(rep_of), n_mags),
+                               n_grp > 0 ~ sprintf("%s (%d refs) [%s]", ital_sp(lineage), n_grp, hosts),
                                is_mag ~ sprintf("%s [%s]", label_in_plot, ital_sp(ani_cluster)),
                                TRUE ~ sprintf("%s [%s]", ital_sp(lineage), ital_sp(host_species))),
            txtcol  = ifelse(is_mag, "black", "grey45")) %>%
@@ -65,9 +124,12 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   mat <- bind_rows(
     a %>% filter(is_mag, ani_cluster %in% rep_of) %>% transmute(row = names(rep_of)[match(ani_cluster, rep_of)], host, country),
     a %>% filter(is_mag, !ani_cluster %in% rep_of) %>% transmute(row = tip_label_in_tree, host, country),
-    a %>% filter(!is_mag, tip_label_in_tree %in% t2$tip.label) %>% transmute(row = tip_label_in_tree, host, country = "Reference")) %>%
+    a %>% filter(!is_mag, tip_label_in_tree %in% t2$tip.label, !tip_label_in_tree %in% names(ref_groups)) %>% transmute(row = tip_label_in_tree, host, country = "Reference"),
+    a %>% filter(tip_label_in_tree %in% names(absorbed)) %>% transmute(row = unname(absorbed[tip_label_in_tree]), host, country = "Reference"),   # same-species refs -> lineage row
+    a %>% filter(tip_label_in_tree %in% names(ref_rep)) %>% transmute(row = unname(ref_rep[tip_label_in_tree]), host, country = "Reference")) %>%  # collapsed reference species -> one row
     mutate(country = ifelse(country %in% c("Colombia", "US"), country, "Reference")) %>%
     count(row, host, country, name = "n") %>%
+    mutate(n = ifelse(country == "Reference", 1L, n)) %>%                        # reference squares: presence only, never a count (size scale = MAGs)
     mutate(group = factor(host_group(host), grp_order))
   if (SLIDE) mat <- mat %>% filter(grepl("^Bombus", host))                     # slide: Bombus host columns only
   host_levels <- mat %>% distinct(host, group) %>% arrange(group, host) %>% pull(host)
@@ -81,13 +143,13 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   p <- p0 +
     geom_nodelab(size = 2.8 * TX, hjust = 1.3, colour = "grey45") +
     geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
-    tiplab_md(p0, "text", offset = 0.12, size = 3.9 * TX, colour_col = "txtcol") +
+    tiplab_md(p0, "text", offset = 0.12, size = if (SLIDE) 4.6 else 3.9, colour_col = "txtcol") +
     scale_fill_manual(values = origin_pal, name = "Lineage origin", guide = guide_legend(override.aes = list(shape = 21, size = 4))) +
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL, guide = if (SLIDE) "none" else "legend") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = NULL, subtitle = NULL) +
     (if (SLIDE) theme_tree() else theme_tree2()) + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
-    xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) xf_slide else 2.15))
+    xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) xf_slide else 2.35))
   if (SLIDE) p <- p +   # Prasad-style: no axis, a small scale bar top-left (1 unit of the ^0.35-transformed branch length)
     annotate("segment", x = 0, xend = 1, y = Ntip(t2) + 0.7, yend = Ntip(t2) + 0.7, colour = "grey30", linewidth = 0.5) +
     annotate("text", x = 0, y = Ntip(t2) + 0.7, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
@@ -146,8 +208,8 @@ one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_
            "-> C1 (90 % ANI to S. communis), C3 (with S. sp024103515).\n",
            "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
            "the US or both countries -> S. alvi_D, S. communis, S. alvi_C."),
-    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5, xf_slide = 1.65,
-    method = "Core-genome ML tree: 533 single-copy orthologues, 127,575 aa, 62 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle.")
+    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5, xf_slide = 2.4, ani_file = "~/Desktop/Ch2/snod_v5_allvsall.tsv",
+    method = "Core-genome ML tree: 533 single-copy orthologues, 127,575 aa, 62 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle; reference genomes of one species collapsed to one tip.")
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
     deep = c("G-C2"), nested = c("G-C3"),
     expression(italic("Gilliamella") ~ "lineages and their hosts"),
@@ -159,5 +221,5 @@ one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella
            "-> G-C3 (94.6 % ANI to G. bombi, at the species boundary).\n",
            "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
            "the US or both countries -> G. apicola_C, G-C1, G. bombi, ..."),
-    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5, xf_slide = 2.1,
-    method = "Core-genome ML tree: 959 single-copy orthologues, 284,592 aa, 57 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle.")
+    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5, xf_slide = 2.1, ani_file = "~/Desktop/Ch2/gilli_allvsall.tsv",
+    method = "Core-genome ML tree: 959 single-copy orthologues, 284,592 aa, 57 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle; reference genomes of one species collapsed to one tip.")
