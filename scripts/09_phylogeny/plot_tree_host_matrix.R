@@ -113,7 +113,8 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
            hosts   = sapply(tip_label_in_tree, function(x) if (length(ref_groups[[x]])) hosts_fmt(a$host_species[match(ref_groups[[x]], a$tip_label_in_tree)]) else NA),
            lineage = sapply(seq_along(tip_label_in_tree), function(i) { g <- ref_groups[[tip_label_in_tree[i]]]; if (!length(g)) return(lineage[i])
                        nm <- unique(ref_sp[g]); named <- nm[!grepl(" sp\\.$", nm)]; if (length(named)) named[1] else nm[1] }),   # prefer a named species for the group label
-           text    = case_when(!is.na(rep_of) & n_ref > 0 ~ sprintf("**%s (%d MAGs + %d ref)**", ital_sp(rep_of), n_mags, n_ref),
+           ref_hosts = sapply(tip_label_in_tree, function(x) { r <- names(absorbed)[absorbed == x]; if (length(r)) hosts_fmt(a$host_species[match(r, a$tip_label_in_tree)]) else NA }),
+           text    = case_when(!is.na(rep_of) & n_ref > 0 ~ sprintf("**%s (%d MAGs + %d ref)** [%s]", ital_sp(rep_of), n_mags, n_ref, ref_hosts),   # host of the absorbed reference(s)
                                !is.na(rep_of) ~ sprintf("**%s (%d MAGs)**", ital_sp(rep_of), n_mags),
                                n_grp > 0 ~ sprintf("%s (%d refs) [%s]", ital_sp(lineage), n_grp, hosts),
                                is_mag ~ sprintf("%s [%s]", label_in_plot, ital_sp(ani_cluster)),
