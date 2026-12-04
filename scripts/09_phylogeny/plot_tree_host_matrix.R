@@ -86,10 +86,11 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL, guide = if (SLIDE) "none" else "legend") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = NULL, subtitle = NULL) +
-    theme_tree2() + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
+    (if (SLIDE) theme_tree() else theme_tree2()) + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
     xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) xf_slide else 2.15))
-  if (SLIDE) p <- p + annotate("text", x = max(node.depth.edgelength(t2)) * xf_slide, y = 0.6, hjust = 1, vjust = 0, size = 3.1 * TX, colour = "grey40",
-                               label = "branch length ^0.35 (display transform)")   # note sits just above the axis instead of under the matrix labels
+  if (SLIDE) p <- p +   # Prasad-style: no axis, a small scale bar top-left (1 unit of the ^0.35-transformed branch length)
+    annotate("segment", x = 0, xend = 1, y = Ntip(t2) + 0.7, yend = Ntip(t2) + 0.7, colour = "grey30", linewidth = 0.5) +
+    annotate("text", x = 0, y = Ntip(t2) + 0.7, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
   # highlight the deep Colombian clade(s)
   for (cl in list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
@@ -145,7 +146,7 @@ one("snod_phylo_v5/07_iqtree/snod_phylo_v5.treefile", "snod_v5", c("Simonsiella_
            "-> C1 (90 % ANI to S. communis), C3 (with S. sp024103515).\n",
            "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
            "the US or both countries -> S. alvi_D, S. communis, S. alvi_C."),
-    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5, xf_slide = 2.05,
+    "00_metadata/collapsed/snod_v5_host_matrix.png", h = 8.5, xf_slide = 1.65,
     method = "Core-genome ML tree: 533 single-copy orthologues, 127,575 aa, 62 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle.")
 one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella_dagmatis",
     deep = c("G-C2"), nested = c("G-C3"),
@@ -158,5 +159,5 @@ one("gilli_phylo_v3/06_iqtree/gilli_phylo_v3.treefile", "gilli_v3", "Pasteurella
            "-> G-C3 (94.6 % ANI to G. bombi, at the species boundary).\n",
            "**WHITE** known species / US lineages: matches a described species (ANI >= 95 %), MAGs from\n",
            "the US or both countries -> G. apicola_C, G-C1, G. bombi, ..."),
-    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5, xf_slide = 2.7,
+    "00_metadata/collapsed/gilli_v3_host_matrix.png", h = 10.5, xf_slide = 2.1,
     method = "Core-genome ML tree: 959 single-copy orthologues, 284,592 aa, 57 taxa; IQ-TREE 2.4, partitioned ModelFinder, 1000 UFBoot (shown when >= 70).\nSpecies = 95 % ANI (dRep); lineages with >= 2 MAGs collapsed to one triangle.")
