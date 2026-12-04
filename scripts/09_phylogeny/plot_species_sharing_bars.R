@@ -14,7 +14,7 @@ lab_y <- setNames(sprintf("<span style='color:%s;font-size:15pt'><b><i>%s</i></b
                           GEN_COL[s$genus], s$genus, s$MAGs, s$species), s$genus)
 sh <- s %>% mutate(txt = ifelse(nzchar(shared_names) & !is.na(shared_names), gsub("([A-Z]\\. [a-z_A-Z]+)", "*\\1*", shared_names), "none"), genus = factor(genus, rev(ORD)))
 p <- ggplot(d, aes(y = genus, x = n, fill = cat)) +
-  geom_col(width = 0.62, colour = "white", linewidth = 1.2, position = position_stack(reverse = TRUE))   # US | both | Colombia, north to south +
+  geom_col(width = 0.62, colour = "white", linewidth = 1.2, position = position_stack(reverse = TRUE)) +   # US | both | Colombia, north to south
   geom_text(data = d %>% filter(n > 0), aes(label = n, colour = cat), position = position_stack(vjust = 0.5, reverse = TRUE), size = 5.2, fontface = "bold", show.legend = FALSE) +
   geom_richtext(data = sh, aes(y = genus, x = 8.6, label = txt), inherit.aes = FALSE, hjust = 0, size = 4.3, fill = NA, label.colour = NA, colour = "grey15") +
   geom_richtext(data = data.frame(genus = factor(ORD, rev(ORD)), lab = unname(lab_y[ORD])), aes(y = genus, x = -0.3, label = lab), inherit.aes = FALSE,
