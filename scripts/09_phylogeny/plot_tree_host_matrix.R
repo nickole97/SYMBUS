@@ -39,6 +39,7 @@ host_group <- function(h) {
 }
 
 SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
+HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola -> *_slide_hommola.png: same figure + Hommola R at every tested node (cophylogeny/<tree>/hommola_nodes.tsv)
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -159,6 +160,34 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
     if (length(tips_cl) >= 2) p <- p + geom_hilight(node = getMRCA(t2, tips_cl), fill = "grey50", alpha = 0.15, extend = 0.02)
   }
+  # ── Hommola results on the collapsed tree (twin slide) ──
+  hom_line <- NULL
+  if (HOMMOLA) {
+    hn <- read.delim(sprintf("cophylogeny/%s/hommola_nodes.tsv", tree_name)); ht <- read.delim(sprintf("cophylogeny/%s/hommola_node_tips.tsv", tree_name))
+    to_rep <- setNames(t2$tip.label, t2$tip.label)                                    # tip in the full tree -> tip in the collapsed tree
+    for (r in keep_rep) { cl <- rep_of[[r]]; to_rep[a$tip_label_in_tree[a$is_mag & a$ani_cluster == cl]] <- r }
+    hm <- bind_rows(lapply(seq_len(nrow(hn)), function(i) {
+      tips <- unique(to_rep[ht$mag_id[ht$node == hn$node[i]]]); tips <- tips[!is.na(tips)]
+      if (length(tips) >= 2) tibble(node = getMRCA(t2, tips), tip = NA) else tibble(node = which(t2$tip.label == tips), tip = tips) })) %>%
+      bind_cols(hn %>% select(n_mags, r, p, sig_strict)) %>%
+      group_by(node) %>% slice_max(n_mags, n = 1, with_ties = FALSE) %>% ungroup()  # nested tested nodes that fall inside one collapsed lineage: keep the outermost
+    rcol <- function(r) colorRampPalette(c("#2166AC", "white", "#B2182B"))(201)[round((r + 1) * 100) + 1]
+    xy <- p$data %>% select(node, x, y) %>% inner_join(hm, by = "node") %>% mutate(fill = rcol(r), lab = sprintf("R %.2f", r))
+    inner <- xy %>% filter(is.na(tip)); at_tip <- xy %>% filter(!is.na(tip))
+    # nodes inside a collapsed lineage: small point + "within lineage: R" as a sub-line under the lineage label
+    inner <- inner %>% mutate(hj = ifelse(x < 0.25 * max(x), -0.2, 1.15))   # label to the right for nodes at the left edge (root)
+    at_tip <- at_tip %>% mutate(xs = x + 0.17, ys = y - 0.42)
+    p <- p +
+      geom_point(data = inner, aes(x = x, y = y), fill = inner$fill, size = ifelse(inner$sig_strict, 6, 3.6), shape = 21, colour = "black", stroke = 0.6, inherit.aes = FALSE) +
+      geom_text(data = inner, aes(x = x, y = y, label = lab), size = 3 * TX, hjust = inner$hj, vjust = -0.55, colour = "grey20", fontface = ifelse(inner$sig_strict, "bold", "plain"), inherit.aes = FALSE) +
+      geom_point(data = at_tip, aes(x = xs, y = ys), fill = at_tip$fill, size = ifelse(at_tip$sig_strict, 4.2, 2.8), shape = 21, colour = "black", stroke = 0.5, inherit.aes = FALSE) +
+      geom_text(data = at_tip, aes(x = xs + 0.08, y = ys, label = paste("within lineage:", lab)), size = 2.7 * TX, hjust = 0, vjust = 0.5, colour = "grey30", fontface = ifelse(at_tip$sig_strict, "bold", "plain"), inherit.aes = FALSE)
+    sm <- readLines(sprintf("cophylogeny/%s/hommola_summary.txt", tree_name))
+    n_tested <- as.integer(sub(".* (\\d+) nodes tested.*", "\\1", sm[1])); n_sig <- as.integer(sub(".*: (\\d+) .*", "\\1", sm[2]))
+    null_mean <- sub(".*mean ([0-9.]+), max.*", "\\1", sm[3]); emp_p <- sub(".*= ([0-9.]+)$", "\\1", sm[4])
+    hom_line <- sprintf("Hommola co-diversification test node by node (Prasad et al. 2025): point at each tested node (>= 7 MAGs, >= 3 host species); fill = R (blue -1, white 0, red +1); large = R > 0.75 & p < 0.01.\n'within lineage' = node inside a collapsed triangle. %d of %d nodes co-diversify; expected %s under host-label shuffling (1000x), P = %s.",
+                        n_sig, n_tested, null_mean, emp_p)
+  }
   # ── matrix panel ──
   # subgenus strip above the columns
   strip <- mat %>% distinct(host, group) %>% mutate(x = as.integer(host)) %>% group_by(group) %>% summarise(xmin = min(x) - 0.5, xmax = max(x) + 0.5, .groups = "drop") %>%
@@ -185,7 +214,8 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
           panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = "white"), legend.position = if (SLIDE) "bottom" else "right")
   if (SLIDE) m <- m + scale_y_discrete(limits = rev(get_taxa_name(p)))   # keep every tip as a row even when its hosts were filtered out
   pp <- m %>% insert_top(hdr, height = 0.045) %>% insert_left(p, width = if (SLIDE) 1.5 else 1.1)
-  if (SLIDE) { out_png <- sub("\\.png$", "_slide.png", out_png); title <- NULL; subtitle <- NULL }
+  if (SLIDE) { out_png <- sub("\\.png$", if (HOMMOLA) "_slide_hommola.png" else "_slide.png", out_png); title <- NULL; subtitle <- NULL }
+  if (!is.null(hom_line)) method <- paste(hom_line, method, sep = "\n")
   pp <- aplot::as.patchwork(pp) + patchwork::plot_annotation(title = title, subtitle = if (is.null(subtitle)) NULL else gsub("\n", "<br>", ital_sp_lines(subtitle)),
           theme = theme(plot.title = element_text(size = 17), plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15)))
   if (SLIDE) pp <- (pp + patchwork::plot_layout(guides = "collect") &   # one compact legend row, left-aligned under the tree; methods note bottom-right
