@@ -38,6 +38,7 @@ p <- p0 + geom_tippoint(aes(fill = origin, shape = shape), size = 4, colour = "g
 ORD <- rev(get_taxa_name(p))
 SHORT <- c("Enterobactin siderophore (entA-F, entD)" = "Enterobactin\nsiderophore", "Urease (ureA-G)" = "Urease", "Polyamine synthesis (speA/B/D/E)" = "Polyamine\nsynthesis",
            "Type IV secretion (virB1-11, virD4)" = "Type IV\nsecretion", "Defence: R-M, toxin-antitoxin, CRISPR" = "Defence\n(R-M, TA, CRISPR)", "Biofilm matrix (pel operon)" = "Biofilm\n(pel operon)")
+SHORT <- setNames(sprintf("%s\n(%d KOs)", SHORT, lengths(MODULES)[names(SHORT)]), names(SHORT))   # module size under each name
 RED <- GENUS_PAL[["Snodgrassella"]]
 m <- ggplot(df, aes(x = module, y = lineage)) +
   geom_tile(aes(fill = frac), colour = "grey80", linewidth = 0.5) +
