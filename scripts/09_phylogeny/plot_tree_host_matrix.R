@@ -183,18 +183,29 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
         mutate(rin = coalesce(pies$r[match(row, pies$row)] + 0.07, 0.17), rout = rin + 0.11)   # reference host = ring around the pie (or alone when no MAGs)
       arc <- function(d, r0, r1) bind_rows(lapply(seq_len(nrow(d)), function(i) { a <- seq(d$start[i], d$end[i], length.out = 24)
         tibble(id = i, key = as.character(d$key[i]), px = xp + c(r1[i] * sin(a), r0[i] * sin(rev(a))) * kx, py = d$y[i] + c(r1[i] * cos(a), r0[i] * cos(rev(a)))) }))
-      poly_p <- arc(pies, rep(0, nrow(pies)), pies$r); poly_r <- arc(rings, rings$rin, rings$rout)
+      pies <- pies %>% group_by(row) %>% mutate(k = n()) %>% ungroup()
+      circ <- pies %>% filter(k == 1) %>% mutate(start = 0, end = 2 * pi)
+      poly_p <- arc(pies %>% filter(k > 1), rep(0, sum(pies$k > 1)), pies$r[pies$k > 1]); poly_r <- arc(rings, rings$rin, rings$rout)
+      poly_c <- bind_rows(lapply(seq_len(nrow(circ)), function(i) { a <- seq(0, 2 * pi, length.out = 60)
+        tibble(id = i, key = as.character(circ$key[i]), px = xp + circ$r[i] * sin(a) * kx, py = circ$y[i] + circ$r[i] * cos(a)) }))   # one host group -> plain disc, no seam
+      plain <- gsub("<[^>]+>|\\*\\*", "", lab$text); cex <- 4.6 * 72.27 / 25.4 / 12   # richtext size (mm) -> cex vs 12 pt
+      lab$wid <- sapply(seq_along(plain), function(i) strwidth(plain[i], units = "inches", cex = cex, font = if (lab$bold[i]) 2 else 1)) * 1.06 * diff(XL) / 11.6   # inches -> data units (12 in page, ~0.4 in margins)
+      guide <- lab %>% filter(label %in% c(pies$row, rings$row)) %>% mutate(x1 = x + depth + 0.1 + wid + 0.12,
+                                x2 = xp - kx * (coalesce(pies$r[match(label, pies$row)], 0) + ifelse(label %in% rings$row, 0.18, 0)) - 0.08)
       tots <- pies %>% distinct(row, tot, r, y) %>% mutate(r = ifelse(row %in% rings$row, r + 0.18, r), rx = r * kx)
       # legend: one row per subgenus, two swatches (CO | US); then the ring key
       lx <- xp + xr * 0.28; ly0 <- yr[2] + 0.3; st <- 0.9; sw <- 0.11 * xr
-      leg <- tibble(sg = sgs, yl = ly0 - st * (seq_along(sgs)))
+      leg <- tibble(sg = sgs, yl = ly0 - st * (seq_along(sgs))); has_co <- sgs %in% unique(mat$group[mat$country == "Colombia"])
       pn <- pn +
+        geom_segment(data = guide, aes(x = x1, xend = x2, y = y, yend = y), colour = "grey70", linetype = "13", linewidth = 0.45, inherit.aes = FALSE) +
         geom_polygon(data = poly_p, aes(x = px, y = py, group = id, fill = key), colour = "white", linewidth = 0.3, inherit.aes = FALSE) +
+        geom_polygon(data = poly_c, aes(x = px, y = py, group = id, fill = key), colour = NA, inherit.aes = FALSE) +
         geom_polygon(data = poly_r, aes(x = px, y = py, group = id, fill = key), colour = "grey30", linewidth = 0.3, inherit.aes = FALSE) +
         geom_text(data = tots, aes(x = xp + rx + 0.08, y = y, label = tot), hjust = 0, size = 3.4 * TX, colour = "grey30", inherit.aes = FALSE) +
         annotate("text", x = xp, y = yr[2] + 1.3, label = "Hosts (MAGs)", size = 3.6 * TX, fontface = "bold", colour = "grey30") +
         annotate("text", x = c(lx, lx + sw), y = ly0, label = c("CO", "US"), size = 3.1 * TX, colour = "grey40", fontface = "bold") +
-        annotate("rect", xmin = lx - sw * 0.4, xmax = lx + sw * 0.4, ymin = leg$yl - 0.33, ymax = leg$yl + 0.33, fill = tone[paste(sgs, "CO")]) +
+        annotate("rect", xmin = lx - sw * 0.4, xmax = lx + sw * 0.4, ymin = leg$yl[has_co] - 0.33, ymax = leg$yl[has_co] + 0.33, fill = tone[paste(sgs[has_co], "CO")]) +
+        annotate("text", x = lx, y = leg$yl[!has_co], label = "\u2013", size = 3.2 * TX, colour = "grey60") +
         annotate("rect", xmin = lx + sw * 0.6, xmax = lx + sw * 1.4, ymin = leg$yl - 0.33, ymax = leg$yl + 0.33, fill = tone[paste(sgs, "US")]) +
         annotate("text", x = lx + sw * 1.6, y = leg$yl, label = sgs, hjust = 0, size = 3.3 * TX, colour = "grey20") +
         annotate("text", x = lx - sw * 0.4, y = min(leg$yl) - st * 1.1, label = "ring = host of a reference genome", hjust = 0, size = 2.9 * TX, colour = "grey45") +
