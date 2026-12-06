@@ -282,9 +282,15 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     # ── host matrix drawn on the tree: one tile per host species; cell = n MAGs on ONE grey ramp (plain heatmap);
     #    subgenus = coloured strip under the columns; country = shape under the species name (circle Colombia, triangle US); "R" = reference host ──
     xr <- max(lab$x + lab$depth); x0 <- xr * 1.74; cw <- xr * 0.07
-    ramp <- colorRampPalette(c("grey82", "grey15"))(8)
-    hm <- mat %>% mutate(y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw, ref = country == "Reference",
-                         txt = ifelse(ref, "R", as.character(n)), col = ifelse(ref, "white", ramp[pmin(8, n)]), tcol = ifelse(ref, "grey35", ifelse(n >= 3, "white", "grey15")))
+    ramp <- c("grey94", colorRampPalette(c("grey78", "grey12"))(8))                                 # index n + 1: 0 MAGs = lightest, 8+ = darkest
+    # full grid (every tip row x every host column) so it reads as a heatmap; row bounds = midpoints between neighbouring rows
+    ys <- sort(unique(lab$y)); gap <- diff(ys); lo <- c(ys[1] - gap[1] / 2, ys[-1] - gap / 2); hi <- c(ys[-length(ys)] + gap / 2, ys[length(ys)] + gap[length(gap)] / 2)
+    rb <- tibble(y = ys, ymin = lo, ymax = hi)
+    hm <- tidyr::expand_grid(row = lab$label, host = factor(levels(mat$host), levels(mat$host))) %>%
+      left_join(mat %>% group_by(row, host) %>% summarise(n = sum(n[country != "Reference"]), ref = any(country == "Reference"), .groups = "drop"), by = c("row", "host")) %>%
+      mutate(n = coalesce(n, 0L), ref = coalesce(ref, FALSE), y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw,
+             txt = ifelse(ref, "R", ifelse(n > 0, as.character(n), "")), col = ifelse(ref, "white", ramp[pmin(9, n + 1)]), tcol = ifelse(ref, "grey35", ifelse(n >= 3, "white", "grey15"))) %>%
+      left_join(rb, by = "y")
     cty_of <- a %>% filter(is_mag) %>% distinct(host, country) %>% filter(country %in% c("Colombia", "US"))                      # country of each sampled host species
     cols <- mat %>% distinct(host, group) %>% mutate(xc = x0 + (as.integer(host) - 0.5) * cw, country = cty_of$country[match(host, cty_of$host)],
                                                      shp = ifelse(is.na(country), NA, ifelse(country == "Colombia", 21, 24)))
@@ -295,11 +301,11 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     # dotted guide from the end of each label to its matrix row (rows with cells only); label width measured in inches -> data units
     XL <- c(0, x0 + nrow(cols) * cw + cw); plain <- gsub("<[^>]+>|\\*\\*", "", lab$text); cex <- 4.6 * 72.27 / 25.4 / 12
     lab$wid <- sapply(seq_along(plain), function(i) strwidth(plain[i], units = "inches", cex = cex, font = if (lab$bold[i]) 2 else 1)) * 1.06 * diff(XL) / 12.6
-    guide <- lab %>% filter(label %in% hm$row) %>% mutate(x1 = x + depth + 0.1 + wid + 0.12, x2 = min(bands$xmin) - 0.06)
+    guide <- lab %>% filter(label %in% hm$row[hm$n > 0 | hm$ref]) %>% mutate(x1 = x + depth + 0.1 + wid + 0.12, x2 = min(bands$xmin) - 0.06)
     pn <- pn +
       geom_segment(data = guide, aes(x = x1, xend = x2, y = y, yend = y), colour = "grey72", linetype = "13", linewidth = 0.45, inherit.aes = FALSE) +
-      annotate("rect", xmin = min(bands$xmin), xmax = max(bands$xmax), ymin = yr[1] - 0.7, ymax = ytop - 0.2, fill = "grey97") +
-      geom_tile(data = hm, aes(x = xc, y = y), fill = hm$col, colour = ifelse(hm$ref, "grey55", NA), linewidth = 0.4, width = cw * 0.9, height = 0.8, inherit.aes = FALSE) +
+      geom_rect(data = hm, aes(xmin = xc - cw / 2, xmax = xc + cw / 2, ymin = ymin, ymax = ymax), fill = hm$col, colour = "white", linewidth = 0.5, inherit.aes = FALSE) +
+      geom_rect(data = hm %>% filter(ref), aes(xmin = xc - cw / 2 + 0.03, xmax = xc + cw / 2 - 0.03, ymin = ymin + 0.08, ymax = ymax - 0.08), fill = NA, colour = "grey55", linewidth = 0.4, inherit.aes = FALSE) +
       geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = hm$tcol, fontface = "bold", inherit.aes = FALSE) +
       geom_text(data = cols, aes(x = xc, y = ytop + 0.55, label = sub("^Bombus ", "", host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
       geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 2.6, fill = "grey25", colour = "grey25", inherit.aes = FALSE) +
