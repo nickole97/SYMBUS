@@ -131,11 +131,15 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     D <- dist.nodes(tn); nodes <- sapply(clade_tips, function(x) getMRCA(tn, x))
     inside <- unique(unlist(lapply(nodes, function(n) setdiff(phangorn::Descendants(tn, n, "all"), n))))
     pn <- ggtree(tn, linewidth = 0.45)
+    # shrink each clade vertically before collapsing: keeps ggtree's own wedge shape, height ~ sqrt(n) (same scale as the cartoon mode)
+    for (i in seq_along(nodes)) { n <- length(clade_tips[[i]]); pn <- scaleClade(pn, nodes[i], scale = min(1, 2.4 * (0.14 + 0.11 * sqrt(n)) / (n - 1))) }
+    ymid <- sapply(seq_along(nodes), function(i) mean(range(pn$data$y[match(clade_tips[[i]], pn$data$label)])))   # label at the middle of the wedge base
     for (i in seq_along(nodes)) pn <- collapse(pn, nodes[i], mode = "max", fill = opal[[d$origin[d$label == names(nodes)[i]]]], colour = "grey20", linewidth = 0.4)
     pd <- pn$data
     lab <- bind_rows(tibble(label = names(nodes), node = unname(nodes), depth = mapply(function(n, x) max(D[n, match(x, tn$tip.label)]), nodes, clade_tips)),
                      tibble(label = setdiff(d$label, names(nodes))) %>% mutate(node = match(label, tn$tip.label), depth = 0)) %>%
-      left_join(pd %>% select(node, x, y), by = "node") %>% left_join(d, by = "label")
+      left_join(pd %>% select(node, x, y), by = "node") %>% left_join(d, by = "label") %>%
+      mutate(y = ifelse(label %in% names(nodes), ymid[match(label, names(nodes))], y))
     pn <- pn + geom_text(data = pd %>% filter(!isTip, !node %in% c(inside, nodes)), aes(x = x, y = y, label = label), size = 2.8 * TX, hjust = 1.3, vjust = -0.4, colour = "grey45") +
       geom_point(data = lab %>% filter(depth == 0), aes(x = x, y = y, shape = type, fill = origin), size = 2.8, colour = "grey20", stroke = 0.4) +
       ggtext::geom_richtext(data = lab, aes(x = x + depth + 0.1, y = y, label = text, colour = txtcol), hjust = 0, size = 4.6, fill = NA, label.colour = NA,
