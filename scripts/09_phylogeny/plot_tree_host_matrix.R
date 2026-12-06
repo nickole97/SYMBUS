@@ -282,14 +282,16 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     # ── host matrix drawn on the tree: one tile per host species; cell = n MAGs on ONE grey ramp (plain heatmap);
     #    subgenus = coloured strip under the columns; country = shape under the species name (circle Colombia, triangle US); "R" = reference host ──
     xr <- max(lab$x + lab$depth); x0 <- xr * 1.74; cw <- xr * 0.07
-    ramp <- c("grey94", colorRampPalette(c("grey78", "grey12"))(8))                                 # index n + 1: 0 MAGs = lightest, 8+ = darkest
+    gcol <- GENUS_PAL[[if (grepl("^snod", tree_name)) "Snodgrassella" else "Gilliamella"]]          # heatmap in the genus hue (sequential, one hue)
+    ramp <- c(colorspace::lighten(gcol, 0.88, space = "HLS"),                                     # index n + 1: 0 MAGs = faint tint, 8+ = darkest
+              colorRampPalette(c(colorspace::lighten(gcol, 0.55, space = "HLS"), gcol, colorspace::darken(gcol, 0.45, space = "combined")))(8))
     # full grid (every tip row x every host column) so it reads as a heatmap; row bounds = midpoints between neighbouring rows
     ys <- sort(unique(lab$y)); gap <- diff(ys); lo <- c(ys[1] - gap[1] / 2, ys[-1] - gap / 2); hi <- c(ys[-length(ys)] + gap / 2, ys[length(ys)] + gap[length(gap)] / 2)
     rb <- tibble(y = ys, ymin = lo, ymax = hi)
     hm <- tidyr::expand_grid(row = lab$label, host = factor(levels(mat$host), levels(mat$host))) %>%
       left_join(mat %>% group_by(row, host) %>% summarise(n = sum(n[country != "Reference"]), ref = any(country == "Reference"), .groups = "drop"), by = c("row", "host")) %>%
       mutate(n = coalesce(n, 0L), ref = coalesce(ref, FALSE), y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw,
-             txt = ifelse(ref, "R", ifelse(n > 0, as.character(n), "")), col = ifelse(ref, "white", ramp[pmin(9, n + 1)]), tcol = ifelse(ref, "grey35", ifelse(n >= 3, "white", "grey15"))) %>%
+             txt = ifelse(ref, "R", ifelse(n > 0, as.character(n), "")), col = ifelse(ref, "white", ramp[pmin(9, n + 1)]), tcol = ifelse(ref, "grey35", ifelse(n >= 4, "white", "grey15"))) %>%
       left_join(rb, by = "y")
     cty_of <- a %>% filter(is_mag) %>% distinct(host, country) %>% filter(country %in% c("Colombia", "US"))                      # country of each sampled host species
     cols <- mat %>% distinct(host, group) %>% mutate(xc = x0 + (as.integer(host) - 0.5) * cw, country = cty_of$country[match(host, cty_of$host)],
