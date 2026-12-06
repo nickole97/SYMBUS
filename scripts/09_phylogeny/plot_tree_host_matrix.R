@@ -288,7 +288,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     # full grid (every tip row x every host column) so it reads as a heatmap; row bounds = midpoints between neighbouring rows
     ys <- sort(unique(lab$y)); gap <- diff(ys); lo <- c(ys[1] - gap[1] / 2, ys[-1] - gap / 2); hi <- c(ys[-length(ys)] + gap / 2, ys[length(ys)] + gap[length(gap)] / 2)
     rb <- tibble(y = ys, ymin = lo, ymax = hi)
-    hm <- tidyr::expand_grid(row = lab$label, host = factor(levels(mat$host), levels(mat$host))) %>%
+    hm <- tidyr::expand_grid(row = intersect(lab$label, mat$row), host = factor(levels(mat$host), levels(mat$host))) %>%   # rows with a Bombus host only (no row for Apis / stingless-bee references)
       left_join(mat %>% group_by(row, host) %>% summarise(n = sum(n[country != "Reference"]), ref = any(country == "Reference"), .groups = "drop"), by = c("row", "host")) %>%
       mutate(n = coalesce(n, 0L), ref = coalesce(ref, FALSE), y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw,
              txt = ifelse(ref, "R", ifelse(n > 0, as.character(n), "")), col = ifelse(ref, "white", ramp[pmin(9, n + 1)]), tcol = ifelse(ref, "grey35", ifelse(n >= 4, "white", "grey15"))) %>%
