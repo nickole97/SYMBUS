@@ -196,7 +196,8 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
              txt = ifelse(ref, "R", ifelse(n > 0, as.character(n), "")), col = ifelse(ref, "white", ramp[pmin(9, n + 1)]), tcol = ifelse(ref, "grey35", ifelse(n >= 4, "white", "grey15"))) %>%
       left_join(rb, by = "y")
     bands <- cols %>% group_by(group) %>% summarise(xmin = min(xc) - cw / 2, xmax = max(xc) + cw / 2, .groups = "drop") %>%
-      mutate(narrow = xmax - xmin < 4.5 * cw, lab = ifelse(narrow, paste0(substr(group, 1, 4), "."), as.character(group)),
+      mutate(narrow = xmax - xmin < 1.6 * cw,                                                      # one-column bands: short name, slanted; 2-4 columns: short name; >= 5: full name
+             lab = ifelse(xmax - xmin < 4.6 * cw, c(Pyrobombus = "Pyro.", Cullumanobombus = "Cull.", Thoracobombus = "Thor.", Bombias = "Bombias", "Bombus s. str." = "B. s. str.", Psithyrus = "Psith.", other = "other")[as.character(group)], as.character(group)),
              lx = ifelse(narrow, xmin + cw * 0.1, (xmin + xmax) / 2), hj = ifelse(narrow, 0, 0.5))   # narrow bands: label left-aligned so it does not collide with the neighbour
     ytop <- yr[2] + 1.2; ystrip <- yr[1] - 0.95
     # dotted guide from the end of each label to its matrix row (rows with cells only); label width measured in inches -> data units
@@ -212,15 +213,15 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 3.1, stroke = 0.4,   # country = shape; subgenus = fill (as in the network) or the strip below
                  fill = if (STRIP) "grey25" else grp_pal[as.character(cols$group[!is.na(cols$shp)])], colour = "grey20", inherit.aes = FALSE) +
       (if (STRIP) annotate("rect", xmin = bands$xmin + cw * 0.05, xmax = bands$xmax - cw * 0.05, ymin = ystrip - 0.22, ymax = ystrip + 0.22, fill = grp_pal[as.character(bands$group)]) else NULL) +
-      geom_text(data = bands, aes(x = lx, y = ystrip - (if (STRIP) 0.85 else 0.35), label = lab), hjust = bands$hj, size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
-      annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 1.9, shape = c(21, 24), size = 3, fill = if (STRIP) "grey25" else "white", colour = "grey20", stroke = 0.5) +
-      annotate("text", x = c(x0, x0 + 3.6 * cw) + cw * 0.4, y = ystrip - 1.9, label = c("Colombia", "US"), hjust = 0, size = 3 * TX, colour = "grey35") +
-      annotate("text", x = max(bands$xmax), y = ystrip - 1.9, label = "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
+      geom_text(data = bands, aes(x = lx, y = ystrip - (if (STRIP) 0.85 else 0.35), label = lab), hjust = bands$hj, angle = ifelse(bands$narrow, -40, 0), vjust = ifelse(bands$narrow, 1, 0.5), size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +   # narrow bands: slanted so neighbours do not collide
+      annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 2.9, shape = c(21, 24), size = 3, fill = if (STRIP) "grey25" else "white", colour = "grey20", stroke = 0.5) +
+      annotate("text", x = c(x0, x0 + 3.6 * cw) + cw * 0.4, y = ystrip - 2.9, label = c("Colombia", "US"), hjust = 0, size = 3 * TX, colour = "grey35") +
+      annotate("text", x = max(bands$xmax), y = ystrip - 2.9, label = "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
       scale_fill_manual(values = opal, guide = "none") +
-      annotate("rect", xmin = 0.03 * xr + c(0, 0.31, 0.65) * xr, xmax = 0.09 * xr + c(0, 0.31, 0.65) * xr, ymin = yr[1] - 2.2, ymax = yr[1] - 1.7, fill = c("black", "white", "grey85"), colour = "grey20", linewidth = 0.4) +   # lineage key, bottom-left
-      annotate("text", x = 0.10 * xr + c(0, 0.31, 0.65) * xr, y = yr[1] - 1.95, label = c("new lineage", "known species", "reference genome"), hjust = 0, size = 3 * TX, colour = "grey25") +
-      annotate("text", x = 0.03 * xr, y = yr[1] - 1.15, label = "Symbiont status", hjust = 0, size = 3.1 * TX, fontface = "bold", colour = "grey25") +
-      coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 3.2, ytop + 3.5), clip = "off")
+      annotate("rect", xmin = c(0, 0.135, 0.285) * diff(XL) + 0.01 * diff(XL), xmax = c(0, 0.135, 0.285) * diff(XL) + 0.035 * diff(XL), ymin = yr[1] - 2.2, ymax = yr[1] - 1.7, fill = c("black", "white", "grey85"), colour = "grey20", linewidth = 0.4) +   # lineage key, bottom-left (spacing in page units)
+      annotate("text", x = c(0, 0.135, 0.285) * diff(XL) + 0.04 * diff(XL), y = yr[1] - 1.95, label = c("new lineage", "known species", "reference genome"), hjust = 0, size = 3 * TX, colour = "grey25") +
+      annotate("text", x = 0.01 * diff(XL), y = yr[1] - 1.15, label = "Symbiont status", hjust = 0, size = 3.1 * TX, fontface = "bold", colour = "grey25") +
+      coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 4.2, ytop + 3.5), clip = "off")
     pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
       annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1 substitution / site\n(branch lengths drawn as length^0.35)")
     if (HOMMOLA) {   # Hommola R at every tested node, on the native (collapsed) tree: node = MRCA of the tested MAGs in the full tree
