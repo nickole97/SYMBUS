@@ -138,7 +138,7 @@ ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared
 message("done")
 
 # ── B2. Snodgrassella only, two-level symbiont status (known vs new; deep/nested explained later in the talk) ──
-orig_fill <- c(deep = "grey40", nested = "grey40", known = "white", new = "grey40")
+orig_fill <- c(deep = "black", nested = "black", known = "white", new = "black")
 # hand-built legend column: three boxes of equal width, left-aligned (Host = subgenus + country; Symbiont status; MAGs per link)
 lw_of <- function(n) 0.8 + (n - 1) / 19 * (6 - 0.8)          # same mapping as scale_edge_width(range = c(0.8, 6), limits = c(1, 20))
 sg_in <- sub_order[sub_order %in% all_hosts$subgenus]
@@ -154,7 +154,7 @@ add(kind = "pt", lab = "Colombia", key = "21", fill = "grey60"); box_bot <- c(bo
 # box 2: Symbiont status
 box_top <- c(box_top, y); add(kind = "title", lab = "Symbiont status", key = NA, fill = NA); y <- y - 0.522
 add(kind = "pt", lab = "known species", key = "22", fill = "white"); y <- y - 0.52
-add(kind = "pt", lab = "new lineage", key = "22", fill = "grey40"); box_bot <- c(box_bot, y - 0.45); y <- y - 0.9
+add(kind = "pt", lab = "new lineage", key = "22", fill = "black"); box_bot <- c(box_bot, y - 0.45); y <- y - 0.9
 # box 3: MAGs per link
 box_top <- c(box_top, y); add(kind = "title", lab = "MAGs per link", key = NA, fill = NA); y <- y - 0.522
 for (n in c(1, 5, 10)) { add(kind = "seg", lab = as.character(n), key = as.character(n), fill = NA); y <- y - 0.52 }
