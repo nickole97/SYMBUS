@@ -139,12 +139,38 @@ message("done")
 
 # ── B2. Snodgrassella only, two-level symbiont status (known vs new; deep/nested explained later in the talk) ──
 orig_fill <- c(deep = "grey40", nested = "grey40", known = "white", new = "grey40")
-l3b <- leg_of(ggplot(data.frame(o = factor(c("known species", "new lineage"), c("known species", "new lineage"))), aes(1, 1, fill = o)) + geom_point(shape = 22, size = 4.5) +
-                scale_fill_manual(values = c("known species" = "white", "new lineage" = "grey40"), name = "Symbiont status", guide = guide_legend(nrow = 2)))
-l1b <- leg_of(ggplot(data.frame(s = factor(sub_order[sub_order %in% all_hosts$subgenus], sub_order)), aes(1, 1, fill = s)) + geom_point(shape = 21, size = 4.5) +
-                scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", guide = guide_legend(nrow = 4)))
-legs_s <- patchwork::wrap_plots(cowplot::ggdraw(l1b), cowplot::ggdraw(l2), cowplot::ggdraw(l3b), cowplot::ggdraw(l4), ncol = 1, heights = c(1.5, 1, 1, 1.2)) & theme(plot.margin = margin(0, 0, 0, 0))
-pS <- (bip_panel("Snodgrassella", dy = 0.0157) | (plot_spacer() / legs_s / plot_spacer() + plot_layout(heights = c(0.15, 1, 0.35)))) + plot_layout(widths = c(1, 0.3))
+# hand-built legend column: three boxes of equal width, left-aligned (Host = subgenus + country; Symbiont status; MAGs per link)
+lw_of <- function(n) 0.8 + (n - 1) / 19 * (6 - 0.8)          # same mapping as scale_edge_width(range = c(0.8, 6), limits = c(1, 20))
+sg_in <- sub_order[sub_order %in% all_hosts$subgenus]
+rows <- list(); y <- 0; add <- function(...) { rows[[length(rows) + 1]] <<- data.frame(..., y = y, stringsAsFactors = FALSE) }
+box_top <- c(); box_bot <- c()
+# box 1: Host
+box_top <- c(box_top, y); add(kind = "title", lab = "Host", key = NA, fill = NA); y <- y - 0.9
+add(kind = "sub", lab = "subgenus", key = NA, fill = NA); y <- y - 0.75
+for (sg in sg_in) { add(kind = "pt", lab = sg, key = "21", fill = unname(SUBGENUS_PAL[sg])); y <- y - 0.7 }
+y <- y - 0.15; add(kind = "sub", lab = "country", key = NA, fill = NA); y <- y - 0.75
+add(kind = "pt", lab = "US", key = "24", fill = "grey60"); y <- y - 0.7
+add(kind = "pt", lab = "Colombia", key = "21", fill = "grey60"); box_bot <- c(box_bot, y - 0.55); y <- y - 1.6
+# box 2: Symbiont status
+box_top <- c(box_top, y); add(kind = "title", lab = "Symbiont status", key = NA, fill = NA); y <- y - 0.9
+add(kind = "pt", lab = "known species", key = "22", fill = "white"); y <- y - 0.7
+add(kind = "pt", lab = "new lineage", key = "22", fill = "grey40"); box_bot <- c(box_bot, y - 0.55); y <- y - 1.6
+# box 3: MAGs per link
+box_top <- c(box_top, y); add(kind = "title", lab = "MAGs per link", key = NA, fill = NA); y <- y - 0.9
+for (n in c(1, 5, 10)) { add(kind = "seg", lab = as.character(n), key = as.character(n), fill = NA); y <- y - 0.7 }
+box_bot <- c(box_bot, y + 0.7 - 0.55)
+L <- do.call(rbind, rows)
+bx <- data.frame(top = box_top + 0.55, bot = box_bot)
+pts <- subset(L, kind == "pt")
+legcol <- ggplot() +
+  geom_rect(data = bx, aes(xmin = 0, xmax = 1, ymin = bot, ymax = top), fill = "white", colour = "grey75", linewidth = 0.5) +
+  geom_text(data = subset(L, kind == "title"), aes(x = 0.07, y = y, label = lab), hjust = 0, fontface = "bold", size = 4.1) +
+  geom_text(data = subset(L, kind == "sub"), aes(x = 0.07, y = y, label = lab), hjust = 0, fontface = "italic", size = 3.6, colour = "grey35") +
+  geom_point(data = pts, aes(x = 0.13, y = y), shape = as.integer(pts$key), fill = pts$fill, colour = "grey25", size = ifelse(pts$key == "24", 4.3, 4.6), stroke = 0.5) +
+  geom_segment(data = subset(L, kind == "seg"), aes(x = 0.08, xend = 0.19, y = y, yend = y), linewidth = lw_of(as.numeric(subset(L, kind == "seg")$key)), colour = "grey35", alpha = 0.7) +
+  geom_text(data = subset(L, kind %in% c("pt", "seg")), aes(x = 0.25, y = y, label = lab), hjust = 0, size = 3.7) +
+  scale_x_continuous(limits = c(-0.02, 1.02), expand = c(0, 0)) + scale_y_continuous(expand = c(0.01, 0)) + theme_void()
+pS <- (bip_panel("Snodgrassella", dy = 0.0157) | (plot_spacer() / legcol / plot_spacer() + plot_layout(heights = c(0.1, 1, 0.12)))) + plot_layout(widths = c(1, 0.24))
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.png", pS, width = 12, height = 8.5, dpi = 220, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.pdf", pS, width = 12, height = 8.5, bg = "white")
 message("done snod")
