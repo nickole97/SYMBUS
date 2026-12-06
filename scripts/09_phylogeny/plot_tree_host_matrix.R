@@ -42,6 +42,7 @@ SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_hos
 HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola -> *_slide_hommola.png: same figure + Hommola R at every tested node (cophylogeny/<tree>/hommola_nodes.tsv)
 CARTOON <- "cartoon" %in% commandArgs(trailingOnly = TRUE)   # ... slide cartoon -> *_tree_cartoon.png: tree only, collapsed lineages drawn as clade wedges (length = depth inside the lineage, height ~ sqrt(n genomes))
 NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: same, but with ggtree's own collapse(mode = "max") on the full tree
+CIRC <- "circular" %in% commandArgs(trailingOnly = TRUE)     # ... slide native circular -> *_tree_native_circular.png
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -130,9 +131,10 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     tn$node.label <- sapply(tn$node.label, function(x) { u <- suppressWarnings(as.numeric(sub(".*/", "", x))); if (!is.na(u) && u >= 70) as.character(round(u)) else "" })
     D <- dist.nodes(tn); nodes <- sapply(clade_tips, function(x) getMRCA(tn, x))
     inside <- unique(unlist(lapply(nodes, function(n) setdiff(phangorn::Descendants(tn, n, "all"), n))))
-    pn <- ggtree(tn, linewidth = 0.45)
+    pn <- ggtree(tn, linewidth = 0.45, layout = if (CIRC) "circular" else "rectangular")
     # shrink each clade vertically before collapsing: keeps ggtree's own wedge shape, height ~ sqrt(n) (same scale as the cartoon mode)
     for (i in seq_along(nodes)) { n <- length(clade_tips[[i]]); pn <- scaleClade(pn, nodes[i], scale = min(1, 2.4 * (0.14 + 0.11 * sqrt(n)) / (n - 1))) }
+    yr <- range(pn$data$y[pn$data$isTip])                                              # full extent after scaling (collapsed tips become NA afterwards)
     ymid <- sapply(seq_along(nodes), function(i) mean(range(pn$data$y[match(clade_tips[[i]], pn$data$label)])))   # label at the middle of the wedge base
     for (i in seq_along(nodes)) pn <- collapse(pn, nodes[i], mode = "max", fill = opal[[d$origin[d$label == names(nodes)[i]]]], colour = "grey20", linewidth = 0.4)
     pd <- pn$data
@@ -140,15 +142,23 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
                      tibble(label = setdiff(d$label, names(nodes))) %>% mutate(node = match(label, tn$tip.label), depth = 0)) %>%
       left_join(pd %>% select(node, x, y), by = "node") %>% left_join(d, by = "label") %>%
       mutate(y = ifelse(label %in% names(nodes), ymid[match(label, names(nodes))], y))
+    ylo <- yr[1] - 0.9; yhi <- yr[2] + 0.9                                  # circular: y range = full circle (small gap at the root)
+    lab <- lab %>% mutate(a = 360 * (y - ylo) / (yhi - ylo), flip = CIRC & a > 90 & a < 270,
+                          ang = if (CIRC) ifelse(flip, a + 180, a) else 0, hj = ifelse(flip, 1, 0))
     pn <- pn + geom_text(data = pd %>% filter(!isTip, !node %in% c(inside, nodes)), aes(x = x, y = y, label = label), size = 2.8 * TX, hjust = 1.3, vjust = -0.4, colour = "grey45") +
       geom_point(data = lab %>% filter(depth == 0), aes(x = x, y = y, shape = type, fill = origin), size = 2.8, colour = "grey20", stroke = 0.4) +
-      ggtext::geom_richtext(data = lab, aes(x = x + depth + 0.1, y = y, label = text, colour = txtcol), hjust = 0, size = 4.6, fill = NA, label.colour = NA,
+      ggtext::geom_richtext(data = lab, aes(x = x + depth + 0.1, y = y, label = text, colour = txtcol, angle = ang, hjust = hj), size = if (CIRC) 3.6 else 4.6, fill = NA, label.colour = NA,
                             label.padding = grid::unit(0, "pt"), show.legend = FALSE) +
       scale_colour_identity() + scale_fill_manual(values = opal, guide = "none") +
       scale_shape_manual(values = c("single MAG" = 21, "reference genome" = 22), guide = "none") +
-      xlim(0, max(lab$x + lab$depth) * 2.1) + theme_tree()
-    out <- sub("_host_matrix\\.png$", "_tree_native.png", out_png)
-    ggsave(out, pn, width = 10, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
+      xlim(0, max(lab$x + lab$depth) * (if (CIRC) 2.3 else 2.1)) + theme_tree()
+    if (CIRC) pn <- pn + scale_y_continuous(limits = c(ylo, yhi), expand = c(0, 0)) +   # scale bar: radial segment in the gap at the root
+      annotate("segment", x = 0.3, xend = 1.3, y = ylo + 0.35, yend = ylo + 0.35, colour = "grey30", linewidth = 0.5) +
+      annotate("text", x = 1.4, y = ylo + 0.35, label = "1  (branch length ^0.35)", hjust = 0, size = 3.2, colour = "grey40")
+    else pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
+      annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
+    out <- sub("_host_matrix\\.png$", if (CIRC) "_tree_native_circular.png" else "_tree_native.png", out_png)
+    ggsave(out, pn, width = 10, height = if (CIRC) 10 else h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
   }
   # ── host matrix: for collapsed tips count all MAGs of the lineage ──
   mat <- bind_rows(
