@@ -44,6 +44,7 @@ CARTOON <- "cartoon" %in% commandArgs(trailingOnly = TRUE)   # ... slide cartoon
 NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: same, but with ggtree's own collapse(mode = "max") on the full tree
 PIE <- "pie" %in% commandArgs(trailingOnly = TRUE)           # ... slide native pie -> *_tree_native_pie.png: one pie per tip (host species tones) instead of the tile matrix
 SG <- "sg" %in% commandArgs(trailingOnly = TRUE)             # ... slide native sg -> *_tree_native_sg.png: tile matrix by host subgenus x country (5 columns) instead of host species
+PIE2 <- "pie2" %in% commandArgs(trailingOnly = TRUE)         # ... slide native pie2 -> *_tree_native_pie2.png: two pie columns (Colombia | US), slices = host subgenus, plain subgenus colours
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -169,6 +170,44 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       scale_colour_identity() +
       scale_shape_manual(values = c("single MAG" = 21, "reference genome" = 22), guide = "none") +
       theme_tree()
+    if (PIE2) {   # two pies per tip, one per country column; slices = host subgenus (base colours); reference host = ring in the US column
+      sgs <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias"); tone <- SUBGENUS_PAL[sgs]
+      xr <- max(lab$x + lab$depth); xc <- c(CO = xr * 1.72, US = xr * 1.72 + xr * 0.3)
+      XL <- c(0, xc[["US"]] + xr * 0.85); YL <- c(yr[1] - 1.2, yr[2] + 2.4); kx <- (h / 12) * diff(XL) / diff(YL)
+      rad <- function(n) 0.2 + 0.55 * sqrt(n / 22)
+      pies <- mat %>% filter(country != "Reference") %>% mutate(c = ifelse(country == "Colombia", "CO", "US")) %>% count(row, c, group, wt = n, name = "n") %>%
+        mutate(group = factor(as.character(group), sgs)) %>% arrange(row, c, group) %>% group_by(row, c) %>%
+        mutate(tot = sum(n), k = n(), end = 2 * pi * cumsum(n) / tot, start = end - 2 * pi * n / tot, r = rad(tot), y = lab$y[match(row, lab$label)], xp = xc[c]) %>% ungroup()
+      rings <- mat %>% filter(country == "Reference") %>% mutate(c = "US", y = lab$y[match(row, lab$label)], xp = xc[["US"]]) %>% group_by(row) %>%
+        mutate(k = n(), end = 2 * pi * row_number() / k, start = end - 2 * pi / k) %>% ungroup() %>%
+        mutate(rin = coalesce(pies$r[match(paste(row, "US"), paste(pies$row, pies$c))] + 0.07, 0.17), rout = rin + 0.11)
+      arcs <- function(d, r0, r1, np = 24, centre = TRUE) bind_rows(lapply(seq_len(nrow(d)), function(i) { a <- seq(d$start[i], d$end[i], length.out = np)
+        if (centre && r0[i] == 0) tibble(id = i, key = as.character(d$group[i]), px = d$xp[i] + c(0, r1[i] * sin(a)) * kx, py = d$y[i] + c(0, r1[i] * cos(a)))
+        else tibble(id = i, key = as.character(d$group[i]), px = d$xp[i] + c(r1[i] * sin(a), r0[i] * sin(rev(a))) * kx, py = d$y[i] + c(r1[i] * cos(a), r0[i] * cos(rev(a)))) }))
+      multi <- pies %>% filter(k > 1); single <- pies %>% filter(k == 1) %>% mutate(start = 0, end = 2 * pi)
+      poly_p <- arcs(multi, rep(0, nrow(multi)), multi$r); poly_c <- arcs(single, rep(0, nrow(single)), single$r, np = 60, centre = FALSE); poly_r <- arcs(rings, rings$rin, rings$rout, centre = FALSE)
+      tots <- pies %>% distinct(row, c, tot, r, y, xp) %>% mutate(r = ifelse(c == "US" & row %in% rings$row, r + 0.18, r), rx = r * kx)
+      plain <- gsub("<[^>]+>|\\*\\*", "", lab$text); cex <- 4.6 * 72.27 / 25.4 / 12
+      lab$wid <- sapply(seq_along(plain), function(i) strwidth(plain[i], units = "inches", cex = cex, font = if (lab$bold[i]) 2 else 1)) * 1.06 * diff(XL) / 11.1
+      guide <- lab %>% filter(label %in% c(pies$row, rings$row)) %>% mutate(x1 = x + depth + 0.1 + wid + 0.12, x2 = xc[["CO"]] - kx * 0.75 - 0.05)
+      lx <- xc[["US"]] + xr * 0.27; ly0 <- yr[2] - 2.6; st <- 0.85; sw <- 0.07 * xr
+      leg <- tibble(sg = sgs, yl = ly0 - st * seq_along(sgs))
+      pn <- pn +
+        geom_segment(data = guide, aes(x = x1, xend = x2, y = y, yend = y), colour = "grey70", linetype = "13", linewidth = 0.45, inherit.aes = FALSE) +
+        annotate("segment", x = mean(xc), xend = mean(xc), y = yr[1] - 0.8, yend = yr[2] + 1.0, colour = "grey85", linewidth = 0.4) +
+        geom_polygon(data = poly_p, aes(x = px, y = py, group = id, fill = key), colour = "white", linewidth = 0.3, inherit.aes = FALSE) +
+        geom_polygon(data = poly_c, aes(x = px, y = py, group = id, fill = key), colour = NA, inherit.aes = FALSE) +
+        geom_polygon(data = poly_r, aes(x = px, y = py, group = id, fill = key), colour = "grey30", linewidth = 0.3, inherit.aes = FALSE) +
+        geom_text(data = tots, aes(x = xp + rx + 0.06, y = y, label = tot), hjust = 0, size = 3.2 * TX, colour = "grey30", inherit.aes = FALSE) +
+        annotate("text", x = xc, y = yr[2] + 1.5, label = c("Colombia", "US"), size = 3.6 * TX, fontface = "bold", colour = "grey30") +
+        annotate("rect", xmin = lx - sw / 2, xmax = lx + sw / 2, ymin = leg$yl - 0.3, ymax = leg$yl + 0.3, fill = tone) +
+        annotate("text", x = lx + sw, y = leg$yl, label = sgs, hjust = 0, size = 3.3 * TX, colour = "grey20") +
+        annotate("text", x = lx - sw / 2, y = min(leg$yl) - st, label = "ring = host of a reference genome", hjust = 0, size = 2.9 * TX, colour = "grey45") +
+        scale_fill_manual(values = c(opal, tone), guide = "none") +
+        coord_cartesian(xlim = XL, ylim = YL, expand = FALSE, clip = "off")
+      out <- sub("_host_matrix\\.png$", "_tree_native_pie2.png", out_png)
+      ggsave(out, pn, width = 12, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
+    }
     if (PIE) {   # one pie per tip: slices = host subgenus x country (Colombia = CO tone, US = base colour), radius ~ sqrt(n MAGs); reference host = ring
       key_of <- function(g, cty) paste(g, ifelse(cty == "Colombia", "CO", "US"))
       sgs <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias")
