@@ -42,6 +42,7 @@ SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_hos
 HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola -> *_slide_hommola.png: same figure + Hommola R at every tested node (cophylogeny/<tree>/hommola_nodes.tsv)
 CARTOON <- "cartoon" %in% commandArgs(trailingOnly = TRUE)   # ... slide cartoon -> *_tree_cartoon.png: tree only, collapsed lineages drawn as clade wedges (length = depth inside the lineage, height ~ sqrt(n genomes))
 NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: same, but with ggtree's own collapse(mode = "max") on the full tree
+PIE <- "pie" %in% commandArgs(trailingOnly = TRUE)           # ... slide native pie -> *_tree_native_pie.png: one pie per tip (host species tones) instead of the tile matrix
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -167,6 +168,41 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       scale_colour_identity() +
       scale_shape_manual(values = c("single MAG" = 21, "reference genome" = 22), guide = "none") +
       theme_tree()
+    if (PIE) {   # one pie per tip: slices = host subgenus x country (Colombia = CO tone, US = base colour), radius ~ sqrt(n MAGs); reference host = ring
+      key_of <- function(g, cty) paste(g, ifelse(cty == "Colombia", "CO", "US"))
+      sgs <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias")
+      tone <- c(setNames(SUBGENUS_CO_TONE[sgs], paste(sgs, "CO")), setNames(SUBGENUS_PAL[sgs], paste(sgs, "US")))
+      xr <- max(lab$x + lab$depth); xp <- xr * 1.74
+      XL <- c(0, xp + xr * 0.95); YL <- c(yr[1] - 1, yr[2] + 2); kx <- (h / 12) * diff(XL) / diff(YL)   # x-radius correction so the pies are round
+      rad <- function(n) 0.2 + 0.55 * sqrt(n / 22)
+      pies <- mat %>% filter(country != "Reference") %>% mutate(key = key_of(group, country)) %>% count(row, key, wt = n, name = "n") %>%
+        mutate(key = factor(key, names(tone))) %>% arrange(row, key) %>% group_by(row) %>%
+        mutate(tot = sum(n), end = 2 * pi * cumsum(n) / tot, start = end - 2 * pi * n / tot, r = rad(tot), y = lab$y[match(row, lab$label)]) %>% ungroup()
+      rings <- mat %>% filter(country == "Reference") %>% mutate(key = paste(group, "US"), y = lab$y[match(row, lab$label)]) %>% group_by(row) %>%
+        mutate(k = n(), end = 2 * pi * row_number() / k, start = end - 2 * pi / k) %>% ungroup() %>%
+        mutate(rin = coalesce(pies$r[match(row, pies$row)] + 0.07, 0.17), rout = rin + 0.11)   # reference host = ring around the pie (or alone when no MAGs)
+      arc <- function(d, r0, r1) bind_rows(lapply(seq_len(nrow(d)), function(i) { a <- seq(d$start[i], d$end[i], length.out = 24)
+        tibble(id = i, key = as.character(d$key[i]), px = xp + c(r1[i] * sin(a), r0[i] * sin(rev(a))) * kx, py = d$y[i] + c(r1[i] * cos(a), r0[i] * cos(rev(a)))) }))
+      poly_p <- arc(pies, rep(0, nrow(pies)), pies$r); poly_r <- arc(rings, rings$rin, rings$rout)
+      tots <- pies %>% distinct(row, tot, r, y) %>% mutate(r = ifelse(row %in% rings$row, r + 0.18, r), rx = r * kx)
+      # legend: one row per subgenus, two swatches (CO | US); then the ring key
+      lx <- xp + xr * 0.28; ly0 <- yr[2] + 0.3; st <- 0.9; sw <- 0.11 * xr
+      leg <- tibble(sg = sgs, yl = ly0 - st * (seq_along(sgs)))
+      pn <- pn +
+        geom_polygon(data = poly_p, aes(x = px, y = py, group = id, fill = key), colour = "white", linewidth = 0.3, inherit.aes = FALSE) +
+        geom_polygon(data = poly_r, aes(x = px, y = py, group = id, fill = key), colour = "grey30", linewidth = 0.3, inherit.aes = FALSE) +
+        geom_text(data = tots, aes(x = xp + rx + 0.08, y = y, label = tot), hjust = 0, size = 3.4 * TX, colour = "grey30", inherit.aes = FALSE) +
+        annotate("text", x = xp, y = yr[2] + 1.3, label = "Hosts (MAGs)", size = 3.6 * TX, fontface = "bold", colour = "grey30") +
+        annotate("text", x = c(lx, lx + sw), y = ly0, label = c("CO", "US"), size = 3.1 * TX, colour = "grey40", fontface = "bold") +
+        annotate("rect", xmin = lx - sw * 0.4, xmax = lx + sw * 0.4, ymin = leg$yl - 0.33, ymax = leg$yl + 0.33, fill = tone[paste(sgs, "CO")]) +
+        annotate("rect", xmin = lx + sw * 0.6, xmax = lx + sw * 1.4, ymin = leg$yl - 0.33, ymax = leg$yl + 0.33, fill = tone[paste(sgs, "US")]) +
+        annotate("text", x = lx + sw * 1.6, y = leg$yl, label = sgs, hjust = 0, size = 3.3 * TX, colour = "grey20") +
+        annotate("text", x = lx - sw * 0.4, y = min(leg$yl) - st * 1.1, label = "ring = host of a reference genome", hjust = 0, size = 2.9 * TX, colour = "grey45") +
+        scale_fill_manual(values = c(opal, tone), guide = "none") +
+        coord_cartesian(xlim = XL, ylim = YL, expand = FALSE, clip = "off")
+      out <- sub("_host_matrix\\.png$", "_tree_native_pie.png", out_png)
+      ggsave(out, pn, width = 12, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
+    }
     # ── host matrix drawn on the tree: one tile per host species, text = n MAGs, fill = subgenus; "R" = reference genome host ──
     xr <- max(lab$x + lab$depth); x0 <- xr * 1.56; cw <- xr * 0.07
     hm <- mat %>% mutate(y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw,
