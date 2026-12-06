@@ -40,11 +40,8 @@ host_group <- function(h) {
 
 SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
 HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola -> *_slide_hommola.png: same figure + Hommola R at every tested node (cophylogeny/<tree>/hommola_nodes.tsv)
-CARTOON <- "cartoon" %in% commandArgs(trailingOnly = TRUE)   # ... slide cartoon -> *_tree_cartoon.png: tree only, collapsed lineages drawn as clade wedges (length = depth inside the lineage, height ~ sqrt(n genomes))
-NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: same, but with ggtree's own collapse(mode = "max") on the full tree
-PIE <- "pie" %in% commandArgs(trailingOnly = TRUE)           # ... slide native pie -> *_tree_native_pie.png: one pie per tip (host species tones) instead of the tile matrix
-SG <- "sg" %in% commandArgs(trailingOnly = TRUE)             # ... slide native sg -> *_tree_native_sg.png: tile matrix by host subgenus x country (5 columns) instead of host species
-PIE2 <- "pie2" %in% commandArgs(trailingOnly = TRUE)         # ... slide native pie2 -> *_tree_native_pie2.png: two pie columns (Colombia | US), slices = host subgenus, plain subgenus colours
+NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: ggtree collapse() wedges + host heatmap (country icons filled by subgenus)
+STRIP  <- "strip"  %in% commandArgs(trailingOnly = TRUE)     # ... slide native strip -> *_tree_native_strip.png: same, grey country icons + subgenus colour strip under the heatmap
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -179,115 +176,6 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       scale_colour_identity() +
       scale_shape_manual(values = c("single MAG" = 21, "reference genome" = 22), guide = "none") +
       theme_tree()
-    if (PIE2) {   # two pies per tip, one per country column; slices = host subgenus (base colours); reference host = ring in the US column
-      sgs <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias"); tone <- SUBGENUS_PAL[sgs]
-      xr <- max(lab$x + lab$depth); xc <- c(CO = xr * 1.72, US = xr * 1.72 + xr * 0.3)
-      XL <- c(0, xc[["US"]] + xr * 0.85); YL <- c(yr[1] - 1.2, yr[2] + 2.4); kx <- (h / 12) * diff(XL) / diff(YL)
-      rad <- function(n) 0.2 + 0.55 * sqrt(n / 22)
-      pies <- mat %>% filter(country != "Reference") %>% mutate(c = ifelse(country == "Colombia", "CO", "US")) %>% count(row, c, group, wt = n, name = "n") %>%
-        mutate(group = factor(as.character(group), sgs)) %>% arrange(row, c, group) %>% group_by(row, c) %>%
-        mutate(tot = sum(n), k = n(), end = 2 * pi * cumsum(n) / tot, start = end - 2 * pi * n / tot, r = rad(tot), y = lab$y[match(row, lab$label)], xp = xc[c]) %>% ungroup()
-      rings <- mat %>% filter(country == "Reference") %>% mutate(c = "US", y = lab$y[match(row, lab$label)], xp = xc[["US"]]) %>% group_by(row) %>%
-        mutate(k = n(), end = 2 * pi * row_number() / k, start = end - 2 * pi / k) %>% ungroup() %>%
-        mutate(rin = coalesce(pies$r[match(paste(row, "US"), paste(pies$row, pies$c))] + 0.07, 0.17), rout = rin + 0.11)
-      arcs <- function(d, r0, r1, np = 24, centre = TRUE) bind_rows(lapply(seq_len(nrow(d)), function(i) { a <- seq(d$start[i], d$end[i], length.out = np)
-        if (centre && r0[i] == 0) tibble(id = i, key = as.character(d$group[i]), px = d$xp[i] + c(0, r1[i] * sin(a)) * kx, py = d$y[i] + c(0, r1[i] * cos(a)))
-        else tibble(id = i, key = as.character(d$group[i]), px = d$xp[i] + c(r1[i] * sin(a), r0[i] * sin(rev(a))) * kx, py = d$y[i] + c(r1[i] * cos(a), r0[i] * cos(rev(a)))) }))
-      multi <- pies %>% filter(k > 1); single <- pies %>% filter(k == 1) %>% mutate(start = 0, end = 2 * pi)
-      poly_p <- arcs(multi, rep(0, nrow(multi)), multi$r); poly_c <- arcs(single, rep(0, nrow(single)), single$r, np = 60, centre = FALSE); poly_r <- arcs(rings, rings$rin, rings$rout, centre = FALSE)
-      tots <- pies %>% distinct(row, c, tot, r, y, xp) %>% mutate(r = ifelse(c == "US" & row %in% rings$row, r + 0.18, r), rx = r * kx)
-      plain <- gsub("<[^>]+>|\\*\\*", "", lab$text); cex <- 4.6 * 72.27 / 25.4 / 12
-      lab$wid <- sapply(seq_along(plain), function(i) strwidth(plain[i], units = "inches", cex = cex, font = if (lab$bold[i]) 2 else 1)) * 1.06 * diff(XL) / 11.1
-      guide <- lab %>% filter(label %in% c(pies$row, rings$row)) %>% mutate(x1 = x + depth + 0.1 + wid + 0.12, x2 = xc[["CO"]] - kx * 0.75 - 0.05)
-      lx <- xc[["US"]] + xr * 0.27; ly0 <- yr[2] - 2.6; st <- 0.85; sw <- 0.07 * xr
-      leg <- tibble(sg = sgs, yl = ly0 - st * seq_along(sgs))
-      pn <- pn +
-        geom_segment(data = guide, aes(x = x1, xend = x2, y = y, yend = y), colour = "grey70", linetype = "13", linewidth = 0.45, inherit.aes = FALSE) +
-        annotate("segment", x = mean(xc), xend = mean(xc), y = yr[1] - 0.8, yend = yr[2] + 1.0, colour = "grey85", linewidth = 0.4) +
-        geom_polygon(data = poly_p, aes(x = px, y = py, group = id, fill = key), colour = "white", linewidth = 0.3, inherit.aes = FALSE) +
-        geom_polygon(data = poly_c, aes(x = px, y = py, group = id, fill = key), colour = NA, inherit.aes = FALSE) +
-        geom_polygon(data = poly_r, aes(x = px, y = py, group = id, fill = key), colour = "grey30", linewidth = 0.3, inherit.aes = FALSE) +
-        geom_text(data = tots, aes(x = xp + rx + 0.06, y = y, label = tot), hjust = 0, size = 3.2 * TX, colour = "grey30", inherit.aes = FALSE) +
-        annotate("text", x = xc, y = yr[2] + 1.5, label = c("Colombia", "US"), size = 3.6 * TX, fontface = "bold", colour = "grey30") +
-        annotate("rect", xmin = lx - sw / 2, xmax = lx + sw / 2, ymin = leg$yl - 0.3, ymax = leg$yl + 0.3, fill = tone) +
-        annotate("text", x = lx + sw, y = leg$yl, label = sgs, hjust = 0, size = 3.3 * TX, colour = "grey20") +
-        annotate("text", x = lx - sw / 2, y = min(leg$yl) - st, label = "ring = host of a reference genome", hjust = 0, size = 2.9 * TX, colour = "grey45") +
-        scale_fill_manual(values = c(opal, tone), guide = "none") +
-        coord_cartesian(xlim = XL, ylim = YL, expand = FALSE, clip = "off")
-      out <- sub("_host_matrix\\.png$", "_tree_native_pie2.png", out_png)
-      ggsave(out, pn, width = 12, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
-    }
-    if (PIE) {   # one pie per tip: slices = host subgenus x country (Colombia = CO tone, US = base colour), radius ~ sqrt(n MAGs); reference host = ring
-      key_of <- function(g, cty) paste(g, ifelse(cty == "Colombia", "CO", "US"))
-      sgs <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias")
-      tone <- c(setNames(SUBGENUS_CO_TONE[sgs], paste(sgs, "CO")), setNames(SUBGENUS_PAL[sgs], paste(sgs, "US")))
-      xr <- max(lab$x + lab$depth); xp <- xr * 1.74
-      XL <- c(0, xp + xr * 0.95); YL <- c(yr[1] - 1, yr[2] + 2); kx <- (h / 12) * diff(XL) / diff(YL)   # x-radius correction so the pies are round
-      rad <- function(n) 0.2 + 0.55 * sqrt(n / 22)
-      pies <- mat %>% filter(country != "Reference") %>% mutate(key = key_of(group, country)) %>% count(row, key, wt = n, name = "n") %>%
-        mutate(key = factor(key, names(tone))) %>% arrange(row, key) %>% group_by(row) %>%
-        mutate(tot = sum(n), end = 2 * pi * cumsum(n) / tot, start = end - 2 * pi * n / tot, r = rad(tot), y = lab$y[match(row, lab$label)]) %>% ungroup()
-      rings <- mat %>% filter(country == "Reference") %>% mutate(key = paste(group, "US"), y = lab$y[match(row, lab$label)]) %>% group_by(row) %>%
-        mutate(k = n(), end = 2 * pi * row_number() / k, start = end - 2 * pi / k) %>% ungroup() %>%
-        mutate(rin = coalesce(pies$r[match(row, pies$row)] + 0.07, 0.17), rout = rin + 0.11)   # reference host = ring around the pie (or alone when no MAGs)
-      arc <- function(d, r0, r1) bind_rows(lapply(seq_len(nrow(d)), function(i) { a <- seq(d$start[i], d$end[i], length.out = 24)
-        tibble(id = i, key = as.character(d$key[i]), px = xp + c(r1[i] * sin(a), r0[i] * sin(rev(a))) * kx, py = d$y[i] + c(r1[i] * cos(a), r0[i] * cos(rev(a)))) }))
-      pies <- pies %>% group_by(row) %>% mutate(k = n()) %>% ungroup()
-      circ <- pies %>% filter(k == 1) %>% mutate(start = 0, end = 2 * pi)
-      poly_p <- arc(pies %>% filter(k > 1), rep(0, sum(pies$k > 1)), pies$r[pies$k > 1]); poly_r <- arc(rings, rings$rin, rings$rout)
-      poly_c <- bind_rows(lapply(seq_len(nrow(circ)), function(i) { a <- seq(0, 2 * pi, length.out = 60)
-        tibble(id = i, key = as.character(circ$key[i]), px = xp + circ$r[i] * sin(a) * kx, py = circ$y[i] + circ$r[i] * cos(a)) }))   # one host group -> plain disc, no seam
-      plain <- gsub("<[^>]+>|\\*\\*", "", lab$text); cex <- 4.6 * 72.27 / 25.4 / 12   # richtext size (mm) -> cex vs 12 pt
-      lab$wid <- sapply(seq_along(plain), function(i) strwidth(plain[i], units = "inches", cex = cex, font = if (lab$bold[i]) 2 else 1)) * 1.06 * diff(XL) / 11.6   # inches -> data units (12 in page, ~0.4 in margins)
-      guide <- lab %>% filter(label %in% c(pies$row, rings$row)) %>% mutate(x1 = x + depth + 0.1 + wid + 0.12,
-                                x2 = xp - kx * (coalesce(pies$r[match(label, pies$row)], 0) + ifelse(label %in% rings$row, 0.18, 0)) - 0.08)
-      tots <- pies %>% distinct(row, tot, r, y) %>% mutate(r = ifelse(row %in% rings$row, r + 0.18, r), rx = r * kx)
-      # legend: one row per subgenus, two swatches (CO | US); then the ring key
-      lx <- xp + xr * 0.28; ly0 <- yr[2] + 0.3; st <- 0.9; sw <- 0.11 * xr
-      leg <- tibble(sg = sgs, yl = ly0 - st * (seq_along(sgs))); has_co <- sgs %in% unique(mat$group[mat$country == "Colombia"])
-      pn <- pn +
-        geom_segment(data = guide, aes(x = x1, xend = x2, y = y, yend = y), colour = "grey70", linetype = "13", linewidth = 0.45, inherit.aes = FALSE) +
-        geom_polygon(data = poly_p, aes(x = px, y = py, group = id, fill = key), colour = "white", linewidth = 0.3, inherit.aes = FALSE) +
-        geom_polygon(data = poly_c, aes(x = px, y = py, group = id, fill = key), colour = NA, inherit.aes = FALSE) +
-        geom_polygon(data = poly_r, aes(x = px, y = py, group = id, fill = key), colour = "grey30", linewidth = 0.3, inherit.aes = FALSE) +
-        geom_text(data = tots, aes(x = xp + rx + 0.08, y = y, label = tot), hjust = 0, size = 3.4 * TX, colour = "grey30", inherit.aes = FALSE) +
-        annotate("text", x = xp, y = yr[2] + 1.3, label = "Hosts (MAGs)", size = 3.6 * TX, fontface = "bold", colour = "grey30") +
-        annotate("text", x = c(lx, lx + sw), y = ly0, label = c("CO", "US"), size = 3.1 * TX, colour = "grey40", fontface = "bold") +
-        annotate("rect", xmin = lx - sw * 0.4, xmax = lx + sw * 0.4, ymin = leg$yl[has_co] - 0.33, ymax = leg$yl[has_co] + 0.33, fill = tone[paste(sgs[has_co], "CO")]) +
-        annotate("text", x = lx, y = leg$yl[!has_co], label = "\u2013", size = 3.2 * TX, colour = "grey60") +
-        annotate("rect", xmin = lx + sw * 0.6, xmax = lx + sw * 1.4, ymin = leg$yl - 0.33, ymax = leg$yl + 0.33, fill = tone[paste(sgs, "US")]) +
-        annotate("text", x = lx + sw * 1.6, y = leg$yl, label = sgs, hjust = 0, size = 3.3 * TX, colour = "grey20") +
-        annotate("text", x = lx - sw * 0.4, y = min(leg$yl) - st * 1.1, label = "ring = host of a reference genome", hjust = 0, size = 2.9 * TX, colour = "grey45") +
-        scale_fill_manual(values = c(opal, tone), guide = "none") +
-        coord_cartesian(xlim = XL, ylim = YL, expand = FALSE, clip = "off")
-      out <- sub("_host_matrix\\.png$", "_tree_native_pie.png", out_png)
-      ggsave(out, pn, width = 12, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
-    }
-    if (SG) {   # tile matrix by subgenus x country: columns CO (Cull, Thor) | US (Pyro, Thor, Bomb); cell = n MAGs; R = reference host
-      sgs <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias")
-      tone <- c(setNames(SUBGENUS_CO_TONE[sgs], paste(sgs, "CO")), setNames(SUBGENUS_PAL[sgs], paste(sgs, "US")))
-      cty <- function(x) ifelse(x == "Colombia", "CO", "US")
-      hm <- mat %>% mutate(c = cty(country), ref = country == "Reference") %>% count(row, group, c, ref, wt = n, name = "n") %>%
-        mutate(key = paste(group, c), y = lab$y[match(row, lab$label)], txt = ifelse(ref, "R", as.character(n)))
-      cols <- tibble(key = c(paste(c("Cullumanobombus", "Thoracobombus"), "CO"), paste(c("Pyrobombus", "Thoracobombus", "Bombias"), "US"))) %>%
-        filter(key %in% hm$key) %>% mutate(i = row_number(), c = sub(".* ", "", key), sg = sub(" .*", "", key))
-      xr <- max(lab$x + lab$depth); x0 <- xr * 1.74; cw <- xr * 0.105
-      cols <- cols %>% mutate(xc = x0 + (i - 0.5) * cw + ifelse(c == "US", cw * 0.25, 0))   # small gap between the two country blocks
-      hm <- hm %>% inner_join(cols %>% select(key, xc), by = "key")
-      blocks <- cols %>% group_by(c) %>% summarise(xmin = min(xc) - cw / 2, xmax = max(xc) + cw / 2, .groups = "drop") %>% mutate(lab = c(CO = "Colombia", US = "US")[c])
-      ytop <- yr[2] + 1.2
-      pn <- pn +
-        annotate("rect", xmin = blocks$xmin, xmax = blocks$xmax, ymin = yr[1] - 0.8, ymax = ytop - 0.2, fill = c(CO = "grey95", US = "grey90")[blocks$c]) +
-        geom_tile(data = hm, aes(x = xc, y = y, fill = key, alpha = ifelse(ref, 0.3, 1)), width = cw * 0.9, height = 0.8, colour = NA, inherit.aes = FALSE) +
-        geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.6 * TX, colour = ifelse(hm$ref, "grey30", "white"), fontface = "bold", inherit.aes = FALSE) +
-        geom_text(data = cols, aes(x = xc, y = ytop - 0.1, label = sg), angle = 45, hjust = 0, vjust = 0.3, size = 3.3 * TX, colour = colorspace::darken(grp_pal[cols$sg], 0.15), fontface = "bold", inherit.aes = FALSE) +
-        geom_text(data = blocks, aes(x = (xmin + xmax) / 2, y = yr[1] - 1.3, label = lab), size = 3.6 * TX, fontface = "bold", colour = "grey30", inherit.aes = FALSE) +
-        annotate("text", x = max(blocks$xmax), y = yr[1] - 2.1, label = "R = host of a reference genome", hjust = 1, size = 2.9 * TX, colour = "grey45") +
-        scale_alpha_identity() + scale_fill_manual(values = c(opal, tone), guide = "none") +
-        coord_cartesian(xlim = c(0, max(blocks$xmax) + cw * 1.6), ylim = c(yr[1] - 2.4, ytop + 4.5), clip = "off")
-      out <- sub("_host_matrix\\.png$", "_tree_native_sg.png", out_png)
-      ggsave(out, pn, width = 11.5, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
-    }
     # ── host matrix drawn on the tree: one tile per host species; cell = n MAGs on ONE grey ramp (plain heatmap);
     #    subgenus = coloured strip under the columns; country = shape under the species name (circle Colombia, triangle US); "R" = reference host ──
     xr <- max(lab$x + lab$depth); x0 <- xr * 1.74; cw <- xr * 0.07
@@ -321,10 +209,11 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       geom_rect(data = hm %>% filter(ref), aes(xmin = xc - cw / 2 + 0.03, xmax = xc + cw / 2 - 0.03, ymin = ymin + 0.08, ymax = ymax - 0.08), fill = NA, colour = "grey55", linewidth = 0.4, inherit.aes = FALSE) +
       geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = hm$tcol, fontface = "bold", inherit.aes = FALSE) +
       geom_text(data = cols, aes(x = xc, y = ytop + 0.55, label = sub("^Bombus ", "", host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
-      geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 3.1, stroke = 0.4,   # country = shape, subgenus = fill (as in the network)
-                 fill = grp_pal[as.character(cols$group[!is.na(cols$shp)])], colour = "grey20", inherit.aes = FALSE) +
-      geom_text(data = bands, aes(x = lx, y = ystrip - 0.35, label = lab), hjust = bands$hj, size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
-      annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 1.9, shape = c(21, 24), size = 3, fill = "white", colour = "grey20", stroke = 0.5) +
+      geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 3.1, stroke = 0.4,   # country = shape; subgenus = fill (as in the network) or the strip below
+                 fill = if (STRIP) "grey25" else grp_pal[as.character(cols$group[!is.na(cols$shp)])], colour = "grey20", inherit.aes = FALSE) +
+      (if (STRIP) annotate("rect", xmin = bands$xmin + cw * 0.05, xmax = bands$xmax - cw * 0.05, ymin = ystrip - 0.22, ymax = ystrip + 0.22, fill = grp_pal[as.character(bands$group)]) else NULL) +
+      geom_text(data = bands, aes(x = lx, y = ystrip - (if (STRIP) 0.85 else 0.35), label = lab), hjust = bands$hj, size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
+      annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 1.9, shape = c(21, 24), size = 3, fill = if (STRIP) "grey25" else "white", colour = "grey20", stroke = 0.5) +
       annotate("text", x = c(x0, x0 + 3.6 * cw) + cw * 0.4, y = ystrip - 1.9, label = c("Colombia", "US"), hjust = 0, size = 3 * TX, colour = "grey35") +
       annotate("text", x = max(bands$xmax), y = ystrip - 1.9, label = "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
       scale_fill_manual(values = opal, guide = "none") +
@@ -333,8 +222,8 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       annotate("text", x = 0.03 * xr, y = yr[1] - 1.15, label = "Symbiont status", hjust = 0, size = 3.1 * TX, fontface = "bold", colour = "grey25") +
       coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 3.2, ytop + 3.5), clip = "off")
     pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
-      annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
-    out <- sub("_host_matrix\\.png$", "_tree_native.png", out_png)
+      annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1 substitution / site\n(branch lengths drawn as length^0.35)")
+    out <- sub("_host_matrix\\.png$", if (STRIP) "_tree_native_strip.png" else "_tree_native.png", out_png)
     ggsave(out, pn, width = 13, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
   }
   # ── tree panel ──
@@ -343,41 +232,22 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   # lineage origin in greyscale (ordered: deep > nested > known) so that colour belongs to the host panel only
   origin_pal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
   p0 <- ggtree(t2, linewidth = 0.45) %<+% d
-  if (CARTOON) {   # wedge per collapsed tip: apex at the lineage MRCA, length = deepest tip inside it (same ^0.35 transform), height ~ sqrt(n)
-    tt <- t; tt$edge.length <- tt$edge.length^0.35; D <- dist.nodes(tt)
-    wd <- tibble(label = names(clade_tips), n = lengths(clade_tips),
-                 depth = sapply(clade_tips, function(x) max(D[getMRCA(t, x), match(x, t$tip.label)])), hw = 0.14 + 0.11 * sqrt(n))
-    pd <- p0$data; to <- pd %>% filter(isTip) %>% arrange(y)
-    rh <- ifelse(to$label %in% wd$label, pmax(1, 2 * wd$hw[match(to$label, wd$label)] + 0.45), 1)   # taller rows for wedges
-    pd$y[match(to$node, pd$node)] <- cumsum(rh) - rh / 2
-    inn <- pd$node[!pd$isTip]
-    for (k in seq_len(Ntip(t2))) for (nd in inn) pd$y[pd$node == nd] <- mean(pd$y[pd$parent == nd & pd$node != nd])
-    p0$data <- pd
-    wd <- pd %>% filter(label %in% wd$label) %>% select(label, x, y, origin) %>% inner_join(wd, by = "label")
-    wp <- wd %>% rowwise() %>% reframe(label, origin, px = c(x, x + depth, x + depth), py = c(y, y + hw, y - hw))
-    tipd <- pd %>% filter(isTip) %>% left_join(wd %>% select(label, depth), by = "label") %>% mutate(xl = x + coalesce(depth, 0))
-  }
   p <- p0 +
     geom_nodelab(size = 2.8 * TX, hjust = 1.3, colour = "grey45") +
-    (if (CARTOON) list(
-       geom_polygon(data = wp, aes(x = px, y = py, group = label, fill = origin), colour = "grey20", linewidth = 0.4, inherit.aes = FALSE),
-       geom_point(data = tipd %>% filter(is.na(depth)), aes(x = x, y = y, shape = type, fill = origin), size = 2.8, colour = "grey20", stroke = 0.4, inherit.aes = FALSE),
-       ggtext::geom_richtext(data = tipd, aes(x = xl + 0.1, y = y, label = text, colour = txtcol), hjust = 0, size = if (SLIDE) 4.6 else 3.9,
-                             fill = NA, label.colour = NA, label.padding = grid::unit(0, "pt"), inherit.aes = FALSE, show.legend = FALSE), scale_colour_identity())
-     else list(geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4),
-               tiplab_md(p0, "text", offset = 0.12, size = if (SLIDE) 4.6 else 3.9, colour_col = "txtcol"))) +
+    geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
+    tiplab_md(p0, "text", offset = 0.12, size = if (SLIDE) 4.6 else 3.9, colour_col = "txtcol") +
     scale_fill_manual(values = origin_pal, name = "Colombian lineage", breaks = c("Colombian, deep", "Colombian, nested"), labels = c("deep", "nested"),
                       guide = guide_legend(override.aes = list(shape = 22, size = 5))) +   # white tips (described species or US lineages) need no key
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL, guide = if (SLIDE) "none" else "legend") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = NULL, subtitle = NULL) +
     (if (SLIDE) theme_tree() else theme_tree2()) + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
-    xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, (if (CARTOON) max(wp$px, node.depth.edgelength(t2)) else max(node.depth.edgelength(t2))) * (if (SLIDE) xf_slide else 2.35))
+    xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) xf_slide else 2.35))
   if (SLIDE) p <- p +   # Prasad-style: no axis, a small scale bar top-left (1 unit of the ^0.35-transformed branch length)
     annotate("segment", x = 0, xend = 1, y = max(p0$data$y) + 0.7, yend = max(p0$data$y) + 0.7, colour = "grey30", linewidth = 0.5) +
     annotate("text", x = 0, y = max(p0$data$y) + 0.7, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
   # highlight the deep Colombian clade(s)
-  for (cl in if (CARTOON) list() else list(deep)) {
+  for (cl in list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
     if (length(tips_cl) >= 2) p <- p + geom_hilight(node = getMRCA(t2, tips_cl), fill = "grey50", alpha = 0.15, extend = 0.02)
   }
@@ -411,11 +281,6 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     null_mean <- sub(".*mean ([0-9.]+), max.*", "\\1", sm[3]); emp_p <- sub(".*= ([0-9.]+)$", "\\1", sm[4])
     hom_line <- sprintf("Hommola test node by node (criteria of Prasad et al. 2025; nodes with >= 7 MAGs, >= 3 host species). RED = co-diversifying (R > 0.75, p < 0.01); PINK = correlated, below the R cutoff (p < 0.01, R >= 0.5); GREY = no signal.\n'within lineage' = node inside a collapsed triangle. %d of %d nodes co-diversify; expected %s under host-label shuffling (1000x), P = %s.",
                         n_sig, n_tested, null_mean, emp_p)
-  }
-  if (CARTOON) {   # tree only (matrix redesign pending)
-    out <- sub("_host_matrix\\.png$", "_tree_cartoon.png", out_png)
-    p <- p + theme(legend.position = "bottom", legend.justification = "left")
-    ggsave(out, p, width = 10, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
   }
   # ── matrix panel ──
   # subgenus strip above the columns
