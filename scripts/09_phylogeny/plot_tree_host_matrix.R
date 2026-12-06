@@ -124,6 +124,20 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
                                TRUE ~ sprintf("%s [%s]", ital_sp(lineage), ital_sp(host_species))),
            txtcol  = ifelse(is_mag, "black", "grey45")) %>%
     transmute(label = tip_label_in_tree, lineage, n_mags, origin, type, text, txtcol, bold = !is.na(rep_of))
+  # ── host matrix: for collapsed tips count all MAGs of the lineage ──
+  mat <- bind_rows(
+    a %>% filter(is_mag, ani_cluster %in% rep_of) %>% transmute(row = names(rep_of)[match(ani_cluster, rep_of)], host, country),
+    a %>% filter(is_mag, !ani_cluster %in% rep_of) %>% transmute(row = tip_label_in_tree, host, country),
+    a %>% filter(!is_mag, tip_label_in_tree %in% t2$tip.label, !tip_label_in_tree %in% names(ref_groups)) %>% transmute(row = tip_label_in_tree, host, country = "Reference"),
+    a %>% filter(tip_label_in_tree %in% names(absorbed)) %>% transmute(row = unname(absorbed[tip_label_in_tree]), host, country = "Reference"),   # same-species refs -> lineage row
+    a %>% filter(tip_label_in_tree %in% names(ref_rep)) %>% transmute(row = unname(ref_rep[tip_label_in_tree]), host, country = "Reference")) %>%  # collapsed reference species -> one row
+    mutate(country = ifelse(country %in% c("Colombia", "US"), country, "Reference")) %>%
+    count(row, host, country, name = "n") %>%
+    mutate(n = ifelse(country == "Reference", 1L, n)) %>%                        # reference squares: presence only, never a count (size scale = MAGs)
+    mutate(group = factor(host_group(host), grp_order))
+  if (SLIDE) mat <- mat %>% filter(grepl("^Bombus", host))                     # slide: Bombus host columns only
+  host_levels <- mat %>% distinct(host, group) %>% arrange(group, host) %>% pull(host)
+  mat$host <- factor(mat$host, host_levels)
   if (NATIVE) {   # ggtree::collapse() on the full tree: each lineage keeps one row, triangle = clade drawn to its deepest tip
     opal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
     tn <- t; tn$edge.length <- tn$edge.length^0.35
@@ -150,28 +164,31 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
                             label.padding = grid::unit(0, "pt"), show.legend = FALSE) +
       ggtext::geom_richtext(data = lab %>% filter(!is.na(sub)), aes(x = x + depth + 0.1, y = y - 0.42, label = sub), hjust = 0, vjust = 0.5, size = 3.6, colour = "grey45",
                             fill = NA, label.colour = NA, label.padding = grid::unit(0, "pt")) +
-      scale_colour_identity() + scale_fill_manual(values = opal, guide = "none") +
+      scale_colour_identity() +
       scale_shape_manual(values = c("single MAG" = 21, "reference genome" = 22), guide = "none") +
-      xlim(0, max(lab$x + lab$depth) * 1.75) + theme_tree()
+      theme_tree()
+    # ── host matrix drawn on the tree: one tile per host species, text = n MAGs, fill = subgenus; "R" = reference genome host ──
+    xr <- max(lab$x + lab$depth); x0 <- xr * 1.56; cw <- xr * 0.07
+    hm <- mat %>% mutate(y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw,
+                         txt = ifelse(country == "Reference", "R", as.character(n)), ref = country == "Reference")
+    cols <- mat %>% distinct(host, group) %>% mutate(xc = x0 + (as.integer(host) - 0.5) * cw)
+    bands <- cols %>% group_by(group) %>% summarise(xmin = min(xc) - cw / 2, xmax = max(xc) + cw / 2, .groups = "drop") %>%
+      mutate(lab = ifelse(xmax - xmin < 4.5 * cw, paste0(substr(group, 1, 4), "."), as.character(group)))
+    ytop <- yr[2] + 1.2; rows <- lab %>% distinct(y)
+    pn <- pn +
+      annotate("rect", xmin = bands$xmin, xmax = bands$xmax, ymin = yr[1] - 0.8, ymax = ytop - 0.2, fill = rep(c("grey96", "grey91"), length.out = nrow(bands))) +
+      geom_tile(data = hm, aes(x = xc, y = y, fill = group, alpha = ifelse(ref, 0.25, pmin(1, 0.45 + n / 8))), width = cw * 0.9, height = 0.8, colour = NA, inherit.aes = FALSE) +
+      geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = ifelse(hm$ref, "grey30", "white"), fontface = "bold", inherit.aes = FALSE) +
+      geom_text(data = cols, aes(x = xc, y = ytop - 0.1, label = sub("^Bombus ", "", host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
+      geom_text(data = bands, aes(x = (xmin + xmax) / 2, y = yr[1] - 1.3, label = lab), size = 3.4 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
+      scale_alpha_identity() +
+      scale_fill_manual(values = c(opal, grp_pal), guide = "none") +
+      coord_cartesian(xlim = c(0, x0 + nrow(cols) * cw + cw), ylim = c(yr[1] - 1.8, ytop + 3), clip = "off")
     pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
       annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
     out <- sub("_host_matrix\\.png$", "_tree_native.png", out_png)
-    ggsave(out, pn, width = 10, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
+    ggsave(out, pn, width = 12.5, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
   }
-  # ── host matrix: for collapsed tips count all MAGs of the lineage ──
-  mat <- bind_rows(
-    a %>% filter(is_mag, ani_cluster %in% rep_of) %>% transmute(row = names(rep_of)[match(ani_cluster, rep_of)], host, country),
-    a %>% filter(is_mag, !ani_cluster %in% rep_of) %>% transmute(row = tip_label_in_tree, host, country),
-    a %>% filter(!is_mag, tip_label_in_tree %in% t2$tip.label, !tip_label_in_tree %in% names(ref_groups)) %>% transmute(row = tip_label_in_tree, host, country = "Reference"),
-    a %>% filter(tip_label_in_tree %in% names(absorbed)) %>% transmute(row = unname(absorbed[tip_label_in_tree]), host, country = "Reference"),   # same-species refs -> lineage row
-    a %>% filter(tip_label_in_tree %in% names(ref_rep)) %>% transmute(row = unname(ref_rep[tip_label_in_tree]), host, country = "Reference")) %>%  # collapsed reference species -> one row
-    mutate(country = ifelse(country %in% c("Colombia", "US"), country, "Reference")) %>%
-    count(row, host, country, name = "n") %>%
-    mutate(n = ifelse(country == "Reference", 1L, n)) %>%                        # reference squares: presence only, never a count (size scale = MAGs)
-    mutate(group = factor(host_group(host), grp_order))
-  if (SLIDE) mat <- mat %>% filter(grepl("^Bombus", host))                     # slide: Bombus host columns only
-  host_levels <- mat %>% distinct(host, group) %>% arrange(group, host) %>% pull(host)
-  mat$host <- factor(mat$host, host_levels)
   # ── tree panel ──
   t2$edge.length <- t2$edge.length^0.35
   t2$node.label  <- sapply(t2$node.label, function(x) { u <- suppressWarnings(as.numeric(sub(".*/", "", x))); if (!is.na(u) && u >= 70) as.character(round(u)) else "" })
