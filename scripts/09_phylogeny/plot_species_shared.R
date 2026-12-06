@@ -136,3 +136,15 @@ ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.png", pB, width = 15, height = 9, dpi = 200, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite.pdf", pB, width = 15, height = 9, bg = "white")
 message("done")
+
+# ── B2. Snodgrassella only, two-level symbiont status (known vs new; deep/nested explained later in the talk) ──
+orig_fill <- c(deep = "grey40", nested = "grey40", known = "white", new = "grey40")
+l3b <- leg_of(ggplot(data.frame(o = factor(c("known species", "new lineage"), c("known species", "new lineage"))), aes(1, 1, fill = o)) + geom_point(shape = 22, size = 4.5) +
+                scale_fill_manual(values = c("known species" = "white", "new lineage" = "grey40"), name = "Symbiont status", guide = guide_legend(nrow = 2)))
+l1b <- leg_of(ggplot(data.frame(s = factor(sub_order[sub_order %in% all_hosts$subgenus], sub_order)), aes(1, 1, fill = s)) + geom_point(shape = 21, size = 4.5) +
+                scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", guide = guide_legend(nrow = 4)))
+legs_s <- patchwork::wrap_plots(cowplot::ggdraw(l1b), cowplot::ggdraw(l2), cowplot::ggdraw(l3b), cowplot::ggdraw(l4), ncol = 1, heights = c(1.5, 1, 1, 1.2)) & theme(plot.margin = margin(0, 0, 0, 0))
+pS <- (bip_panel("Snodgrassella") | (plot_spacer() / legs_s / plot_spacer() + plot_layout(heights = c(0.15, 1, 0.35)))) + plot_layout(widths = c(1, 0.3))
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.png", pS, width = 12, height = 8.5, dpi = 220, bg = "white")
+ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.pdf", pS, width = 12, height = 8.5, bg = "white")
+message("done snod")
