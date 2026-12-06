@@ -142,7 +142,8 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   host_levels <- mat %>% distinct(host, group) %>% arrange(group, host) %>% pull(host)
   mat$host <- factor(mat$host, host_levels)
   if (NATIVE) {   # ggtree::collapse() on the full tree: each lineage keeps one row, triangle = clade drawn to its deepest tip
-    opal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
+    # lineage key (Nickole 2026-12-06): two levels only, as in the host-symbiont network — black = new lineage, white = known species; references grey
+    opal <- c("Colombian, deep" = "black", "Colombian, nested" = "black", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
     tn <- t; tn$edge.length <- tn$edge.length^0.35
     tn$node.label <- sapply(tn$node.label, function(x) { u <- suppressWarnings(as.numeric(sub(".*/", "", x))); if (!is.na(u) && u >= 70) as.character(round(u)) else "" })
     D <- dist.nodes(tn); nodes <- sapply(clade_tips, function(x) getMRCA(tn, x))
@@ -296,14 +297,16 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     # full grid (every tip row x every host column) so it reads as a heatmap; row bounds = midpoints between neighbouring rows
     ys <- sort(unique(lab$y)); gap <- diff(ys); lo <- c(ys[1] - gap[1] / 2, ys[-1] - gap / 2); hi <- c(ys[-length(ys)] + gap / 2, ys[length(ys)] + gap[length(gap)] / 2)
     rb <- tibble(y = ys, ymin = lo, ymax = hi)
+    cty_of <- a %>% filter(is_mag) %>% distinct(host, country) %>% filter(country %in% c("Colombia", "US"))                      # country of each sampled host species
+    gapw <- 0.45 * cw                                                                               # gap between subgenus blocks
+    cols <- mat %>% distinct(host, group) %>% arrange(host) %>%
+      mutate(gi = as.integer(factor(as.character(group), unique(as.character(group)))), xc = x0 + (as.integer(host) - 0.5) * cw + (gi - 1) * gapw,
+             country = cty_of$country[match(host, cty_of$host)], shp = ifelse(is.na(country), NA, ifelse(country == "Colombia", 21, 24)))
     hm <- tidyr::expand_grid(row = intersect(lab$label, mat$row), host = factor(levels(mat$host), levels(mat$host))) %>%   # rows with a Bombus host only (no row for Apis / stingless-bee references)
       left_join(mat %>% group_by(row, host) %>% summarise(n = sum(n[country != "Reference"]), ref = any(country == "Reference"), .groups = "drop"), by = c("row", "host")) %>%
-      mutate(n = coalesce(n, 0L), ref = coalesce(ref, FALSE), y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw,
+      mutate(n = coalesce(n, 0L), ref = coalesce(ref, FALSE), y = lab$y[match(row, lab$label)], xc = cols$xc[match(host, cols$host)],
              txt = ifelse(ref, "R", ifelse(n > 0, as.character(n), "")), col = ifelse(ref, "white", ramp[pmin(9, n + 1)]), tcol = ifelse(ref, "grey35", ifelse(n >= 4, "white", "grey15"))) %>%
       left_join(rb, by = "y")
-    cty_of <- a %>% filter(is_mag) %>% distinct(host, country) %>% filter(country %in% c("Colombia", "US"))                      # country of each sampled host species
-    cols <- mat %>% distinct(host, group) %>% mutate(xc = x0 + (as.integer(host) - 0.5) * cw, country = cty_of$country[match(host, cty_of$host)],
-                                                     shp = ifelse(is.na(country), NA, ifelse(country == "Colombia", 21, 24)))
     bands <- cols %>% group_by(group) %>% summarise(xmin = min(xc) - cw / 2, xmax = max(xc) + cw / 2, .groups = "drop") %>%
       mutate(narrow = xmax - xmin < 4.5 * cw, lab = ifelse(narrow, paste0(substr(group, 1, 4), "."), as.character(group)),
              lx = ifelse(narrow, xmin + cw * 0.1, (xmin + xmax) / 2), hj = ifelse(narrow, 0, 0.5))   # narrow bands: label left-aligned so it does not collide with the neighbour
@@ -325,7 +328,10 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       annotate("text", x = c(x0, x0 + 3.6 * cw) + cw * 0.4, y = ystrip - 1.9, label = c("Colombia", "US"), hjust = 0, size = 3 * TX, colour = "grey35") +
       annotate("text", x = max(bands$xmax), y = ystrip - 1.9, label = "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
       scale_fill_manual(values = opal, guide = "none") +
-      coord_cartesian(xlim = c(0, x0 + nrow(cols) * cw + cw), ylim = c(yr[1] - 3.2, ytop + 3.5), clip = "off")
+      annotate("rect", xmin = 0.03 * xr + c(0, 0.31, 0.65) * xr, xmax = 0.09 * xr + c(0, 0.31, 0.65) * xr, ymin = yr[1] - 2.2, ymax = yr[1] - 1.7, fill = c("black", "white", "grey85"), colour = "grey20", linewidth = 0.4) +   # lineage key, bottom-left
+      annotate("text", x = 0.10 * xr + c(0, 0.31, 0.65) * xr, y = yr[1] - 1.95, label = c("new lineage", "known species", "reference genome"), hjust = 0, size = 3 * TX, colour = "grey25") +
+      annotate("text", x = 0.03 * xr, y = yr[1] - 1.15, label = "Symbiont status", hjust = 0, size = 3.1 * TX, fontface = "bold", colour = "grey25") +
+      coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 3.2, ytop + 3.5), clip = "off")
     pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
       annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
     out <- sub("_host_matrix\\.png$", "_tree_native.png", out_png)
