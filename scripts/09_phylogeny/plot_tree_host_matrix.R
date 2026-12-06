@@ -279,27 +279,36 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       out <- sub("_host_matrix\\.png$", "_tree_native_sg.png", out_png)
       ggsave(out, pn, width = 11.5, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
     }
-    # ── host matrix drawn on the tree: one tile per host species, text = n MAGs, fill = subgenus; "R" = reference genome host ──
-    xr <- max(lab$x + lab$depth); x0 <- xr * 1.56; cw <- xr * 0.07
-    hm <- mat %>% mutate(y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw,
-                         txt = ifelse(country == "Reference", "R", as.character(n)), ref = country == "Reference")
-    cols <- mat %>% distinct(host, group) %>% mutate(xc = x0 + (as.integer(host) - 0.5) * cw)
+    # ── host matrix drawn on the tree: one tile per host species; cell = n MAGs on ONE grey ramp (plain heatmap);
+    #    subgenus = coloured strip under the columns; country = shape under the species name (circle Colombia, triangle US); "R" = reference host ──
+    xr <- max(lab$x + lab$depth); x0 <- xr * 1.74; cw <- xr * 0.07
+    ramp <- colorRampPalette(c("grey82", "grey15"))(8)
+    hm <- mat %>% mutate(y = lab$y[match(row, lab$label)], xc = x0 + (as.integer(host) - 0.5) * cw, ref = country == "Reference",
+                         txt = ifelse(ref, "R", as.character(n)), col = ifelse(ref, "white", ramp[pmin(8, n)]), tcol = ifelse(ref, "grey35", ifelse(n >= 3, "white", "grey15")))
+    cty_of <- a %>% filter(is_mag) %>% distinct(host, country) %>% filter(country %in% c("Colombia", "US"))                      # country of each sampled host species
+    cols <- mat %>% distinct(host, group) %>% mutate(xc = x0 + (as.integer(host) - 0.5) * cw, country = cty_of$country[match(host, cty_of$host)],
+                                                     shp = ifelse(is.na(country), NA, ifelse(country == "Colombia", 21, 24)))
     bands <- cols %>% group_by(group) %>% summarise(xmin = min(xc) - cw / 2, xmax = max(xc) + cw / 2, .groups = "drop") %>%
-      mutate(lab = ifelse(xmax - xmin < 4.5 * cw, paste0(substr(group, 1, 4), "."), as.character(group)))
-    ytop <- yr[2] + 1.2; rows <- lab %>% distinct(y)
+      mutate(narrow = xmax - xmin < 4.5 * cw, lab = ifelse(narrow, paste0(substr(group, 1, 4), "."), as.character(group)),
+             lx = ifelse(narrow, xmin + cw * 0.1, (xmin + xmax) / 2), hj = ifelse(narrow, 0, 0.5))   # narrow bands: label left-aligned so it does not collide with the neighbour
+    ytop <- yr[2] + 1.2; ystrip <- yr[1] - 0.95
     pn <- pn +
-      annotate("rect", xmin = bands$xmin, xmax = bands$xmax, ymin = yr[1] - 0.8, ymax = ytop - 0.2, fill = rep(c("grey96", "grey91"), length.out = nrow(bands))) +
-      geom_tile(data = hm, aes(x = xc, y = y, fill = group, alpha = ifelse(ref, 0.25, pmin(1, 0.45 + n / 8))), width = cw * 0.9, height = 0.8, colour = NA, inherit.aes = FALSE) +
-      geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = ifelse(hm$ref, "grey30", "white"), fontface = "bold", inherit.aes = FALSE) +
-      geom_text(data = cols, aes(x = xc, y = ytop - 0.1, label = sub("^Bombus ", "", host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
-      geom_text(data = bands, aes(x = (xmin + xmax) / 2, y = yr[1] - 1.3, label = lab), size = 3.4 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
-      scale_alpha_identity() +
-      scale_fill_manual(values = c(opal, grp_pal), guide = "none") +
-      coord_cartesian(xlim = c(0, x0 + nrow(cols) * cw + cw), ylim = c(yr[1] - 1.8, ytop + 3), clip = "off")
+      annotate("rect", xmin = min(bands$xmin), xmax = max(bands$xmax), ymin = yr[1] - 0.7, ymax = ytop - 0.2, fill = "grey97") +
+      geom_tile(data = hm, aes(x = xc, y = y), fill = hm$col, colour = ifelse(hm$ref, "grey55", NA), linewidth = 0.4, width = cw * 0.9, height = 0.8, inherit.aes = FALSE) +
+      geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = hm$tcol, fontface = "bold", inherit.aes = FALSE) +
+      geom_text(data = cols, aes(x = xc, y = ytop + 0.55, label = sub("^Bombus ", "", host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
+      geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 2.6, fill = "grey25", colour = "grey25", inherit.aes = FALSE) +
+      annotate("rect", xmin = bands$xmin + cw * 0.05, xmax = bands$xmax - cw * 0.05, ymin = ystrip - 0.22, ymax = ystrip + 0.22, fill = grp_pal[as.character(bands$group)]) +
+      geom_text(data = bands, aes(x = lx, y = ystrip - 0.85, label = lab), hjust = bands$hj, size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
+      annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 1.9, shape = c(21, 24), size = 2.6, fill = "grey25", colour = "grey25") +
+      annotate("text", x = c(x0, x0 + 3.6 * cw) + cw * 0.4, y = ystrip - 1.9, label = c("Colombia", "US"), hjust = 0, size = 3 * TX, colour = "grey35") +
+      annotate("text", x = max(bands$xmax), y = ystrip - 1.9, label = "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
+      scale_fill_manual(values = opal, guide = "none") +
+      coord_cartesian(xlim = c(0, x0 + nrow(cols) * cw + cw), ylim = c(yr[1] - 3.2, ytop + 3.5), clip = "off")
     pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
       annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
     out <- sub("_host_matrix\\.png$", "_tree_native.png", out_png)
-    ggsave(out, pn, width = 12.5, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
+    ggsave(out, pn, width = 13, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
   }
   # ── tree panel ──
   t2$edge.length <- t2$edge.length^0.35
