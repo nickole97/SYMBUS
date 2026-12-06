@@ -41,6 +41,7 @@ host_group <- function(h) {
 SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
 HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola -> *_slide_hommola.png: same figure + Hommola R at every tested node (cophylogeny/<tree>/hommola_nodes.tsv)
 CARTOON <- "cartoon" %in% commandArgs(trailingOnly = TRUE)   # ... slide cartoon -> *_tree_cartoon.png: tree only, collapsed lineages drawn as clade wedges (length = depth inside the lineage, height ~ sqrt(n genomes))
+NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: same, but with ggtree's own collapse(mode = "max") on the full tree
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -123,6 +124,28 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
                                TRUE ~ sprintf("%s [%s]", ital_sp(lineage), ital_sp(host_species))),
            txtcol  = ifelse(is_mag, "black", "grey45")) %>%
     transmute(label = tip_label_in_tree, lineage, n_mags, origin, type, text, txtcol, bold = !is.na(rep_of))
+  if (NATIVE) {   # ggtree::collapse() on the full tree: each lineage keeps one row, triangle = clade drawn to its deepest tip
+    opal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
+    tn <- t; tn$edge.length <- tn$edge.length^0.35
+    tn$node.label <- sapply(tn$node.label, function(x) { u <- suppressWarnings(as.numeric(sub(".*/", "", x))); if (!is.na(u) && u >= 70) as.character(round(u)) else "" })
+    D <- dist.nodes(tn); nodes <- sapply(clade_tips, function(x) getMRCA(tn, x))
+    inside <- unique(unlist(lapply(nodes, function(n) setdiff(phangorn::Descendants(tn, n, "all"), n))))
+    pn <- ggtree(tn, linewidth = 0.45)
+    for (i in seq_along(nodes)) pn <- collapse(pn, nodes[i], mode = "max", fill = opal[[d$origin[d$label == names(nodes)[i]]]], colour = "grey20", linewidth = 0.4)
+    pd <- pn$data
+    lab <- bind_rows(tibble(label = names(nodes), node = unname(nodes), depth = mapply(function(n, x) max(D[n, match(x, tn$tip.label)]), nodes, clade_tips)),
+                     tibble(label = setdiff(d$label, names(nodes))) %>% mutate(node = match(label, tn$tip.label), depth = 0)) %>%
+      left_join(pd %>% select(node, x, y), by = "node") %>% left_join(d, by = "label")
+    pn <- pn + geom_text(data = pd %>% filter(!isTip, !node %in% c(inside, nodes)), aes(x = x, y = y, label = label), size = 2.8 * TX, hjust = 1.3, vjust = -0.4, colour = "grey45") +
+      geom_point(data = lab %>% filter(depth == 0), aes(x = x, y = y, shape = type, fill = origin), size = 2.8, colour = "grey20", stroke = 0.4) +
+      ggtext::geom_richtext(data = lab, aes(x = x + depth + 0.1, y = y, label = text, colour = txtcol), hjust = 0, size = 4.6, fill = NA, label.colour = NA,
+                            label.padding = grid::unit(0, "pt"), show.legend = FALSE) +
+      scale_colour_identity() + scale_fill_manual(values = opal, guide = "none") +
+      scale_shape_manual(values = c("single MAG" = 21, "reference genome" = 22), guide = "none") +
+      xlim(0, max(lab$x + lab$depth) * 2.1) + theme_tree()
+    out <- sub("_host_matrix\\.png$", "_tree_native.png", out_png)
+    ggsave(out, pn, width = 10, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
+  }
   # ── host matrix: for collapsed tips count all MAGs of the lineage ──
   mat <- bind_rows(
     a %>% filter(is_mag, ani_cluster %in% rep_of) %>% transmute(row = names(rep_of)[match(ani_cluster, rep_of)], host, country),
