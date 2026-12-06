@@ -88,7 +88,7 @@ for (sg in unique(sp_md$subgenus)) tr_o <- collapse_clade(tr_o, sp_md$species[sp
 write.tree(tr_o, "01_rooted/host_tree_subgenera_outgroups.nwk")
 cc <- md %>% group_by(subgenus) %>% summarise(n_CO = sum(country == "Colombia"), n_US = sum(country == "US"), .groups = "drop")
 colon <- c(Cullumanobombus = "ancestor of the Colombian species reached South America ~10 Ma, via Mexico (Williams et al. 2022)",
-           Thoracobombus   = "ancestor of the Colombian species reached South America ~3 Ma, via the Isthmus of Panama (Williams et al. 2022)")
+           Thoracobombus   = "ancestor of the Colombian species reached South America**<br>**~3 Ma, via the Isthmus of Panama (Williams et al. 2022)")
 tc2 <- tibble(label = tr_o$tip.label) %>% left_join(ci, by = c("label" = "subgenus")) %>% left_join(cc, by = c("label" = "subgenus")) %>%
   mutate(n_species = case_when(label == "Apis" ~ n_apis, label == "Meliponini" ~ n_meli, label == "Euglossa" ~ 1L, TRUE ~ as.integer(n_species)),
          note = ifelse(label %in% names(colon), paste0("<br>**→ ", colon[label], "**"), ""),
