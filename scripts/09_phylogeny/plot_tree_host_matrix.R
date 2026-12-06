@@ -321,10 +321,10 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       geom_rect(data = hm %>% filter(ref), aes(xmin = xc - cw / 2 + 0.03, xmax = xc + cw / 2 - 0.03, ymin = ymin + 0.08, ymax = ymax - 0.08), fill = NA, colour = "grey55", linewidth = 0.4, inherit.aes = FALSE) +
       geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = hm$tcol, fontface = "bold", inherit.aes = FALSE) +
       geom_text(data = cols, aes(x = xc, y = ytop + 0.55, label = sub("^Bombus ", "", host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
-      geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 2.6, fill = "grey25", colour = "grey25", inherit.aes = FALSE) +
-      annotate("rect", xmin = bands$xmin + cw * 0.05, xmax = bands$xmax - cw * 0.05, ymin = ystrip - 0.22, ymax = ystrip + 0.22, fill = grp_pal[as.character(bands$group)]) +
-      geom_text(data = bands, aes(x = lx, y = ystrip - 0.85, label = lab), hjust = bands$hj, size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
-      annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 1.9, shape = c(21, 24), size = 2.6, fill = "grey25", colour = "grey25") +
+      geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 3.1, stroke = 0.4,   # country = shape, subgenus = fill (as in the network)
+                 fill = grp_pal[as.character(cols$group[!is.na(cols$shp)])], colour = "grey20", inherit.aes = FALSE) +
+      geom_text(data = bands, aes(x = lx, y = ystrip - 0.35, label = lab), hjust = bands$hj, size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +
+      annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 1.9, shape = c(21, 24), size = 3, fill = "white", colour = "grey20", stroke = 0.5) +
       annotate("text", x = c(x0, x0 + 3.6 * cw) + cw * 0.4, y = ystrip - 1.9, label = c("Colombia", "US"), hjust = 0, size = 3 * TX, colour = "grey35") +
       annotate("text", x = max(bands$xmax), y = ystrip - 1.9, label = "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
       scale_fill_manual(values = opal, guide = "none") +
