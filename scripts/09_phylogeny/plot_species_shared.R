@@ -73,7 +73,7 @@ ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared
 sub_order <- c("Psithyrus", "Thoracobombus", "Pyrobombus", "Cullumanobombus", "Bombias")
 all_hosts <- d %>% distinct(host_species, subgenus, country) %>% mutate(subgenus = factor(subgenus, sub_order)) %>%
   arrange(subgenus, country, host_species) %>% mutate(y = rev(seq(0, 1, length.out = n())))   # Colombian species first within each subgenus
-bip_panel <- function(g) {
+bip_panel <- function(g, dy = 0.0135) {   # dy = square half-height in data units; tuned per figure aspect so squares stay square
   e <- d %>% filter(genus == g) %>% count(host_species, ani_cluster, origin, name = "n")
   hosts <- all_hosts %>% mutate(present = host_species %in% e$host_species, id = paste0("h:", host_species))
   # barycentre ordering of symbionts: mean y of their hosts, weighted by MAGs
@@ -96,7 +96,7 @@ bip_panel <- function(g) {
            fill = ifelse(!present, "grey85", fill), edge_col = ifelse(present, "grey25", "grey65"),
            lab = ifelse(type == "host", sprintf("<i>B. %s</i>", lbl), ifelse(origin == "known", ital_sp(lbl), sprintf("**%s**", lbl))),
            labcol = ifelse(present, "black", "grey55"))
-  sy <- filter(nodes, type == "symbiont"); dx <- 0.03; dy <- 0.0135                      # half-sides in data units (~0.1 in square at 15 x 9 in)
+  sy <- filter(nodes, type == "symbiont"); dx <- 0.03                      # half-sides in data units (~0.1 in square at 15 x 9 in)
   sq <- bind_rows(lapply(seq_len(nrow(sy)), function(i) data.frame(id = sy$id[i], fill = sy$fill[i],
           x = sy$x[i] + c(-dx, dx, dx, -dx), y = sy$y[i] + c(-dy, -dy, dy, dy))))
   ggraph(gr, layout = "manual", x = nodes$x, y = nodes$y) +
@@ -144,7 +144,7 @@ l3b <- leg_of(ggplot(data.frame(o = factor(c("known species", "new lineage"), c(
 l1b <- leg_of(ggplot(data.frame(s = factor(sub_order[sub_order %in% all_hosts$subgenus], sub_order)), aes(1, 1, fill = s)) + geom_point(shape = 21, size = 4.5) +
                 scale_fill_manual(values = SUBGENUS_PAL, name = "Host subgenus", guide = guide_legend(nrow = 4)))
 legs_s <- patchwork::wrap_plots(cowplot::ggdraw(l1b), cowplot::ggdraw(l2), cowplot::ggdraw(l3b), cowplot::ggdraw(l4), ncol = 1, heights = c(1.5, 1, 1, 1.2)) & theme(plot.margin = margin(0, 0, 0, 0))
-pS <- (bip_panel("Snodgrassella") | (plot_spacer() / legs_s / plot_spacer() + plot_layout(heights = c(0.15, 1, 0.35)))) + plot_layout(widths = c(1, 0.3))
+pS <- (bip_panel("Snodgrassella", dy = 0.0157) | (plot_spacer() / legs_s / plot_spacer() + plot_layout(heights = c(0.15, 1, 0.35)))) + plot_layout(widths = c(1, 0.3))
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.png", pS, width = 12, height = 8.5, dpi = 220, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.pdf", pS, width = 12, height = 8.5, bg = "white")
 message("done snod")
