@@ -223,7 +223,32 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 3.2, ytop + 3.5), clip = "off")
     pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
       annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1 substitution / site\n(branch lengths drawn as length^0.35)")
-    out <- sub("_host_matrix\\.png$", if (STRIP) "_tree_native_strip.png" else "_tree_native.png", out_png)
+    if (HOMMOLA) {   # Hommola R at every tested node, on the native (collapsed) tree: node = MRCA of the tested MAGs in the full tree
+      hn <- read.delim(sprintf("cophylogeny/%s/hommola_nodes.tsv", tree_name)); ht <- read.delim(sprintf("cophylogeny/%s/hommola_node_tips.tsv", tree_name))
+      desc <- lapply(nodes, function(n) phangorn::Descendants(tn, n, "all"))
+      hm2 <- bind_rows(lapply(seq_len(nrow(hn)), function(i) {
+        tips <- intersect(ht$mag_id[ht$node == hn$node[i]], tn$tip.label); if (length(tips) < 2) return(NULL)
+        m <- getMRCA(tn, tips); k <- which(sapply(seq_along(nodes), function(j) m == nodes[j] || m %in% desc[[j]]))
+        tibble(node = m, lineage = if (length(k)) names(nodes)[k[1]] else NA_character_, n_mags = hn$n_mags[i], r = hn$r[i], p = hn$p[i], sig_strict = hn$sig_strict[i]) })) %>%
+        group_by(node) %>% slice_max(n_mags, n = 1, with_ties = FALSE) %>% ungroup()
+      cls <- function(r, p, strict) ifelse(strict, "red", ifelse(p < 0.01 & r >= 0.5, "pink", "grey"))
+      cls_fill <- c(red = "#B2182B", pink = "#F4A6A6", grey = "grey88"); cls_size <- c(red = 6, pink = 4.2, grey = 3)
+      hm2 <- hm2 %>% mutate(cl = cls(r, p, sig_strict), fill = cls_fill[cl], sz = cls_size[cl], labr = sprintf("R %.2f", r))
+      inner <- hm2 %>% filter(is.na(lineage)) %>% left_join(pd %>% select(node, x, y), by = "node") %>% mutate(hj = ifelse(x < 0.25 * max(pd$x, na.rm = TRUE), -0.2, 1.15))
+      at_tip <- hm2 %>% filter(!is.na(lineage)) %>% group_by(lineage) %>% slice_max(n_mags, n = 1, with_ties = FALSE) %>% ungroup() %>%   # nested tested nodes inside one wedge: keep the outermost
+        mutate(x = lab$x[match(lineage, lab$label)] + lab$depth[match(lineage, lab$label)] + 0.17, y = lab$y[match(lineage, lab$label)] - 0.45)
+      pn <- pn +
+        geom_point(data = inner, aes(x = x, y = y), fill = inner$fill, size = inner$sz, shape = 21, colour = "grey20", stroke = 0.5, inherit.aes = FALSE) +
+        geom_text(data = inner, aes(x = x, y = y, label = labr), size = 3 * TX, hjust = inner$hj, vjust = 1.6, colour = "grey20", fontface = ifelse(inner$sig_strict, "bold", "plain"), inherit.aes = FALSE) +
+        geom_point(data = at_tip, aes(x = x, y = y), fill = at_tip$fill, size = at_tip$sz * 0.7, shape = 21, colour = "grey20", stroke = 0.5, inherit.aes = FALSE) +
+        geom_text(data = at_tip, aes(x = x + 0.08, y = y, label = paste("within lineage:", labr)), size = 2.7 * TX, hjust = 0, vjust = 0.5, colour = "grey30", fontface = ifelse(at_tip$sig_strict, "bold", "plain"), inherit.aes = FALSE)
+      sm <- readLines(sprintf("cophylogeny/%s/hommola_summary.txt", tree_name))
+      n_tested <- as.integer(sub(".* (\\d+) nodes tested.*", "\\1", sm[1])); n_sig <- as.integer(sub(".*: (\\d+) .*", "\\1", sm[2]))
+      null_mean <- sub(".*mean ([0-9.]+), max.*", "\\1", sm[3]); emp_p <- sub(".*= ([0-9.]+)$", "\\1", sm[4])
+      pn <- pn + labs(caption = sprintf("Hommola test node by node (criteria of Prasad et al. 2025; nodes with >= 7 MAGs, >= 3 host species).\nRED = co-diversifying (R > 0.75, p < 0.01); PINK = correlated, below the R cutoff (p < 0.01, R >= 0.5); GREY = no signal; 'within lineage' = node inside a collapsed wedge.\n%d of %d nodes co-diversify; expected %s under host-label shuffling (1000x), P = %s.", n_sig, n_tested, null_mean, emp_p)) +
+        theme(plot.caption = element_text(size = 7.5 * TX, colour = "grey40", hjust = 0, lineheight = 1.15))
+    }
+    out <- sub("_host_matrix\\.png$", paste0(if (STRIP) "_tree_native_strip" else "_tree_native", if (HOMMOLA) "_hommola", ".png"), out_png)
     ggsave(out, pn, width = 13, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
   }
   # ── tree panel ──
