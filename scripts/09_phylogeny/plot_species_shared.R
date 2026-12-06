@@ -150,11 +150,11 @@ add(kind = "sub", lab = "subgenus", key = NA, fill = NA); y <- y - 0.75
 for (sg in sg_in) { add(kind = "pt", lab = sg, key = "21", fill = unname(SUBGENUS_PAL[sg])); y <- y - 0.7 }
 y <- y - 0.15; add(kind = "sub", lab = "country", key = NA, fill = NA); y <- y - 0.75
 add(kind = "pt", lab = "US", key = "24", fill = "grey60"); y <- y - 0.7
-add(kind = "pt", lab = "Colombia", key = "21", fill = "grey60"); box_bot <- c(box_bot, y - 0.55); y <- y - 1.6
+add(kind = "pt", lab = "Colombia", key = "21", fill = "grey60"); box_bot <- c(box_bot, y - 0.55); y <- y - 1.1
 # box 2: Symbiont status
 box_top <- c(box_top, y); add(kind = "title", lab = "Symbiont status", key = NA, fill = NA); y <- y - 0.9
 add(kind = "pt", lab = "known species", key = "22", fill = "white"); y <- y - 0.7
-add(kind = "pt", lab = "new lineage", key = "22", fill = "grey40"); box_bot <- c(box_bot, y - 0.55); y <- y - 1.6
+add(kind = "pt", lab = "new lineage", key = "22", fill = "grey40"); box_bot <- c(box_bot, y - 0.55); y <- y - 1.1
 # box 3: MAGs per link
 box_top <- c(box_top, y); add(kind = "title", lab = "MAGs per link", key = NA, fill = NA); y <- y - 0.9
 for (n in c(1, 5, 10)) { add(kind = "seg", lab = as.character(n), key = as.character(n), fill = NA); y <- y - 0.7 }
@@ -170,7 +170,7 @@ legcol <- ggplot() +
   geom_segment(data = subset(L, kind == "seg"), aes(x = 0.08, xend = 0.19, y = y, yend = y), linewidth = lw_of(as.numeric(subset(L, kind == "seg")$key)), colour = "grey35", alpha = 0.7) +
   geom_text(data = subset(L, kind %in% c("pt", "seg")), aes(x = 0.25, y = y, label = lab), hjust = 0, size = 3.7) +
   scale_x_continuous(limits = c(-0.02, 1.02), expand = c(0, 0)) + scale_y_continuous(expand = c(0.01, 0)) + theme_void()
-pS <- (bip_panel("Snodgrassella", dy = 0.0157) | (plot_spacer() / legcol / plot_spacer() + plot_layout(heights = c(0.1, 1, 0.12)))) + plot_layout(widths = c(1, 0.24))
+pS <- (bip_panel("Snodgrassella", dy = 0.0157) | (plot_spacer() / legcol / plot_spacer() + plot_layout(heights = c(0.18, 1, 0.2)))) + plot_layout(widths = c(1, 0.24))
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.png", pS, width = 12, height = 8.5, dpi = 220, bg = "white")
 ggsave("/Users/nickolevillabona/Desktop/Ch2/New/committee_figures/species_shared_bipartite_snod.pdf", pS, width = 12, height = 8.5, bg = "white")
 message("done snod")
