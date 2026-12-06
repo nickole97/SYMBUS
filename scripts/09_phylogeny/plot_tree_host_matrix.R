@@ -43,6 +43,7 @@ HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola
 CARTOON <- "cartoon" %in% commandArgs(trailingOnly = TRUE)   # ... slide cartoon -> *_tree_cartoon.png: tree only, collapsed lineages drawn as clade wedges (length = depth inside the lineage, height ~ sqrt(n genomes))
 NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: same, but with ggtree's own collapse(mode = "max") on the full tree
 PIE <- "pie" %in% commandArgs(trailingOnly = TRUE)           # ... slide native pie -> *_tree_native_pie.png: one pie per tip (host species tones) instead of the tile matrix
+SG <- "sg" %in% commandArgs(trailingOnly = TRUE)             # ... slide native sg -> *_tree_native_sg.png: tile matrix by host subgenus x country (5 columns) instead of host species
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -213,6 +214,31 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
         coord_cartesian(xlim = XL, ylim = YL, expand = FALSE, clip = "off")
       out <- sub("_host_matrix\\.png$", "_tree_native_pie.png", out_png)
       ggsave(out, pn, width = 12, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
+    }
+    if (SG) {   # tile matrix by subgenus x country: columns CO (Cull, Thor) | US (Pyro, Thor, Bomb); cell = n MAGs; R = reference host
+      sgs <- c("Pyrobombus", "Cullumanobombus", "Thoracobombus", "Bombias")
+      tone <- c(setNames(SUBGENUS_CO_TONE[sgs], paste(sgs, "CO")), setNames(SUBGENUS_PAL[sgs], paste(sgs, "US")))
+      cty <- function(x) ifelse(x == "Colombia", "CO", "US")
+      hm <- mat %>% mutate(c = cty(country), ref = country == "Reference") %>% count(row, group, c, ref, wt = n, name = "n") %>%
+        mutate(key = paste(group, c), y = lab$y[match(row, lab$label)], txt = ifelse(ref, "R", as.character(n)))
+      cols <- tibble(key = c(paste(c("Cullumanobombus", "Thoracobombus"), "CO"), paste(c("Pyrobombus", "Thoracobombus", "Bombias"), "US"))) %>%
+        filter(key %in% hm$key) %>% mutate(i = row_number(), c = sub(".* ", "", key), sg = sub(" .*", "", key))
+      xr <- max(lab$x + lab$depth); x0 <- xr * 1.74; cw <- xr * 0.105
+      cols <- cols %>% mutate(xc = x0 + (i - 0.5) * cw + ifelse(c == "US", cw * 0.25, 0))   # small gap between the two country blocks
+      hm <- hm %>% inner_join(cols %>% select(key, xc), by = "key")
+      blocks <- cols %>% group_by(c) %>% summarise(xmin = min(xc) - cw / 2, xmax = max(xc) + cw / 2, .groups = "drop") %>% mutate(lab = c(CO = "Colombia", US = "US")[c])
+      ytop <- yr[2] + 1.2
+      pn <- pn +
+        annotate("rect", xmin = blocks$xmin, xmax = blocks$xmax, ymin = yr[1] - 0.8, ymax = ytop - 0.2, fill = c(CO = "grey95", US = "grey90")[blocks$c]) +
+        geom_tile(data = hm, aes(x = xc, y = y, fill = key, alpha = ifelse(ref, 0.3, 1)), width = cw * 0.9, height = 0.8, colour = NA, inherit.aes = FALSE) +
+        geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.6 * TX, colour = ifelse(hm$ref, "grey30", "white"), fontface = "bold", inherit.aes = FALSE) +
+        geom_text(data = cols, aes(x = xc, y = ytop - 0.1, label = sg), angle = 45, hjust = 0, vjust = 0.3, size = 3.3 * TX, colour = colorspace::darken(grp_pal[cols$sg], 0.15), fontface = "bold", inherit.aes = FALSE) +
+        geom_text(data = blocks, aes(x = (xmin + xmax) / 2, y = yr[1] - 1.3, label = lab), size = 3.6 * TX, fontface = "bold", colour = "grey30", inherit.aes = FALSE) +
+        annotate("text", x = max(blocks$xmax), y = yr[1] - 2.1, label = "R = host of a reference genome", hjust = 1, size = 2.9 * TX, colour = "grey45") +
+        scale_alpha_identity() + scale_fill_manual(values = c(opal, tone), guide = "none") +
+        coord_cartesian(xlim = c(0, max(blocks$xmax) + cw * 1.6), ylim = c(yr[1] - 2.4, ytop + 4.5), clip = "off")
+      out <- sub("_host_matrix\\.png$", "_tree_native_sg.png", out_png)
+      ggsave(out, pn, width = 11.5, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
     }
     # ── host matrix drawn on the tree: one tile per host species, text = n MAGs, fill = subgenus; "R" = reference genome host ──
     xr <- max(lab$x + lab$depth); x0 <- xr * 1.56; cw <- xr * 0.07
