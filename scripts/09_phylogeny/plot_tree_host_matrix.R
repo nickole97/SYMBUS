@@ -40,6 +40,7 @@ host_group <- function(h) {
 
 SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
 HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola -> *_slide_hommola.png: same figure + Hommola R at every tested node (cophylogeny/<tree>/hommola_nodes.tsv)
+CARTOON <- "cartoon" %in% commandArgs(trailingOnly = TRUE)   # ... slide cartoon -> *_tree_cartoon.png: tree only, collapsed lineages drawn as clade wedges (length = depth inside the lineage, height ~ sqrt(n genomes))
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
   # ani_file: FastANI all-vs-all (query, ref, ANI, ...); reference genomes with >= 95 % ANI to a lineage's MAGs are treated as
@@ -70,7 +71,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       if (nrow(hit)) { ref_in[[groups$ani_cluster[i]]] <- hit$r; message("  ", groups$ani_cluster[i], ": reference(s) within species, collapsed with it: ", paste(sprintf("%s (%.1f %%)", hit$r, hit$ani), collapse = ", ")) }
     }
   }
-  keep_rep <- character(0); drop <- character(0); stem_len <- list(); absorbed <- character(0)
+  keep_rep <- character(0); drop <- character(0); stem_len <- list(); absorbed <- character(0); clade_tips <- list()   # representative tip -> all tips it stands for
   for (i in seq_len(nrow(groups))) {
     cl <- groups$ani_cluster[i]; tips <- c(groups$tips[[i]], ref_in[[cl]])
     if (!is.monophyletic(t, tips)) {                                           # a same-species reference breaks monophyly -> collapse the MAGs alone
@@ -78,7 +79,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       if (!is.monophyletic(t, tips)) { message("  not monophyletic, left open: ", cl); next }
     }
     m <- getMRCA(t, tips); stem_len[[tips[1]]] <- t$edge.length[t$edge[, 2] == m]
-    keep_rep <- c(keep_rep, tips[1]); drop <- c(drop, tips[-1])
+    keep_rep <- c(keep_rep, tips[1]); drop <- c(drop, tips[-1]); clade_tips[[tips[1]]] <- tips
     if (length(ref_in[[cl]])) absorbed <- c(absorbed, setNames(rep(tips[1], length(ref_in[[cl]])), ref_in[[cl]]))   # ref tip -> representative tip
   }
   # ── collapse groups of reference genomes that are one species (>= 95 % ANI to each other, monophyletic) ──
@@ -92,7 +93,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
         mem <- names(comp)[comp == k]; if (length(mem) < 2) next
         if (!is.monophyletic(t, mem)) { message("  reference species not monophyletic, left open: ", paste(mem, collapse = ", ")); next }
         m <- getMRCA(t, mem); stem_len[[mem[1]]] <- t$edge.length[t$edge[, 2] == m]
-        drop <- c(drop, mem[-1]); ref_groups[[mem[1]]] <- mem
+        drop <- c(drop, mem[-1]); ref_groups[[mem[1]]] <- mem; clade_tips[[mem[1]]] <- mem
         message("  reference species collapsed: ", ref_sp[[mem[1]]], " x", length(mem), " [", paste(unique(a$host_species[match(mem, a$tip_label_in_tree)]), collapse = ", "), "]")
       }
     }
@@ -142,22 +143,41 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
   # lineage origin in greyscale (ordered: deep > nested > known) so that colour belongs to the host panel only
   origin_pal <- c("Colombian, deep" = "black", "Colombian, nested" = "grey55", "known species / US lineages" = "white", reference = "grey85", outgroup = "white")
   p0 <- ggtree(t2, linewidth = 0.45) %<+% d
+  if (CARTOON) {   # wedge per collapsed tip: apex at the lineage MRCA, length = deepest tip inside it (same ^0.35 transform), height ~ sqrt(n)
+    tt <- t; tt$edge.length <- tt$edge.length^0.35; D <- dist.nodes(tt)
+    wd <- tibble(label = names(clade_tips), n = lengths(clade_tips),
+                 depth = sapply(clade_tips, function(x) max(D[getMRCA(t, x), match(x, t$tip.label)])), hw = 0.14 + 0.11 * sqrt(n))
+    pd <- p0$data; to <- pd %>% filter(isTip) %>% arrange(y)
+    rh <- ifelse(to$label %in% wd$label, pmax(1, 2 * wd$hw[match(to$label, wd$label)] + 0.45), 1)   # taller rows for wedges
+    pd$y[match(to$node, pd$node)] <- cumsum(rh) - rh / 2
+    inn <- pd$node[!pd$isTip]
+    for (k in seq_len(Ntip(t2))) for (nd in inn) pd$y[pd$node == nd] <- mean(pd$y[pd$parent == nd & pd$node != nd])
+    p0$data <- pd
+    wd <- pd %>% filter(label %in% wd$label) %>% select(label, x, y, origin) %>% inner_join(wd, by = "label")
+    wp <- wd %>% rowwise() %>% reframe(label, origin, px = c(x, x + depth, x + depth), py = c(y, y + hw, y - hw))
+    tipd <- pd %>% filter(isTip) %>% left_join(wd %>% select(label, depth), by = "label") %>% mutate(xl = x + coalesce(depth, 0))
+  }
   p <- p0 +
     geom_nodelab(size = 2.8 * TX, hjust = 1.3, colour = "grey45") +
-    geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4) +
-    tiplab_md(p0, "text", offset = 0.12, size = if (SLIDE) 4.6 else 3.9, colour_col = "txtcol") +
+    (if (CARTOON) list(
+       geom_polygon(data = wp, aes(x = px, y = py, group = label, fill = origin), colour = "grey20", linewidth = 0.4, inherit.aes = FALSE),
+       geom_point(data = tipd %>% filter(is.na(depth)), aes(x = x, y = y, shape = type, fill = origin), size = 2.8, colour = "grey20", stroke = 0.4, inherit.aes = FALSE),
+       ggtext::geom_richtext(data = tipd, aes(x = xl + 0.1, y = y, label = text, colour = txtcol), hjust = 0, size = if (SLIDE) 4.6 else 3.9,
+                             fill = NA, label.colour = NA, label.padding = grid::unit(0, "pt"), inherit.aes = FALSE, show.legend = FALSE), scale_colour_identity())
+     else list(geom_tippoint(aes(shape = type, size = n_mags, fill = origin), colour = "grey20", stroke = 0.4),
+               tiplab_md(p0, "text", offset = 0.12, size = if (SLIDE) 4.6 else 3.9, colour_col = "txtcol"))) +
     scale_fill_manual(values = origin_pal, name = "Colombian lineage", breaks = c("Colombian, deep", "Colombian, nested"), labels = c("deep", "nested"),
                       guide = guide_legend(override.aes = list(shape = 22, size = 5))) +   # white tips (described species or US lineages) need no key
     scale_shape_manual(values = c("lineage (collapsed)" = 24, "single MAG" = 21, "reference genome" = 22, outgroup = 25), name = NULL, guide = if (SLIDE) "none" else "legend") +
     scale_size_continuous(range = c(2.5, 8), breaks = c(1, 5, 10, 20), guide = "none") +
     labs(title = NULL, subtitle = NULL) +
     (if (SLIDE) theme_tree() else theme_tree2()) + theme(legend.position = "bottom", legend.box = "horizontal", plot.title.position = "plot", plot.subtitle = element_markdown(size = 11.5, lineheight = 1.15), legend.text = element_text(size = 11), legend.title = element_text(size = 12)) +
-    xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, max(node.depth.edgelength(t2)) * (if (SLIDE) xf_slide else 2.35))
+    xlab(if (SLIDE) NULL else "branch length ^0.35 (display transform)") + xlim(0, (if (CARTOON) max(wp$px, node.depth.edgelength(t2)) else max(node.depth.edgelength(t2))) * (if (SLIDE) xf_slide else 2.35))
   if (SLIDE) p <- p +   # Prasad-style: no axis, a small scale bar top-left (1 unit of the ^0.35-transformed branch length)
-    annotate("segment", x = 0, xend = 1, y = Ntip(t2) + 0.7, yend = Ntip(t2) + 0.7, colour = "grey30", linewidth = 0.5) +
-    annotate("text", x = 0, y = Ntip(t2) + 0.7, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
+    annotate("segment", x = 0, xend = 1, y = max(p0$data$y) + 0.7, yend = max(p0$data$y) + 0.7, colour = "grey30", linewidth = 0.5) +
+    annotate("text", x = 0, y = max(p0$data$y) + 0.7, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1   (branch length ^0.35)")
   # highlight the deep Colombian clade(s)
-  for (cl in list(deep)) {
+  for (cl in if (CARTOON) list() else list(deep)) {
     tips_cl <- d$label[d$lineage %in% cl & d$type != "reference genome"]
     if (length(tips_cl) >= 2) p <- p + geom_hilight(node = getMRCA(t2, tips_cl), fill = "grey50", alpha = 0.15, extend = 0.02)
   }
@@ -191,6 +211,11 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     null_mean <- sub(".*mean ([0-9.]+), max.*", "\\1", sm[3]); emp_p <- sub(".*= ([0-9.]+)$", "\\1", sm[4])
     hom_line <- sprintf("Hommola test node by node (criteria of Prasad et al. 2025; nodes with >= 7 MAGs, >= 3 host species). RED = co-diversifying (R > 0.75, p < 0.01); PINK = correlated, below the R cutoff (p < 0.01, R >= 0.5); GREY = no signal.\n'within lineage' = node inside a collapsed triangle. %d of %d nodes co-diversify; expected %s under host-label shuffling (1000x), P = %s.",
                         n_sig, n_tested, null_mean, emp_p)
+  }
+  if (CARTOON) {   # tree only (matrix redesign pending)
+    out <- sub("_host_matrix\\.png$", "_tree_cartoon.png", out_png)
+    p <- p + theme(legend.position = "bottom", legend.justification = "left")
+    ggsave(out, p, width = 10, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
   }
   # ── matrix panel ──
   # subgenus strip above the columns
