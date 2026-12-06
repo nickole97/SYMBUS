@@ -292,7 +292,12 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       mutate(narrow = xmax - xmin < 4.5 * cw, lab = ifelse(narrow, paste0(substr(group, 1, 4), "."), as.character(group)),
              lx = ifelse(narrow, xmin + cw * 0.1, (xmin + xmax) / 2), hj = ifelse(narrow, 0, 0.5))   # narrow bands: label left-aligned so it does not collide with the neighbour
     ytop <- yr[2] + 1.2; ystrip <- yr[1] - 0.95
+    # dotted guide from the end of each label to its matrix row (rows with cells only); label width measured in inches -> data units
+    XL <- c(0, x0 + nrow(cols) * cw + cw); plain <- gsub("<[^>]+>|\\*\\*", "", lab$text); cex <- 4.6 * 72.27 / 25.4 / 12
+    lab$wid <- sapply(seq_along(plain), function(i) strwidth(plain[i], units = "inches", cex = cex, font = if (lab$bold[i]) 2 else 1)) * 1.06 * diff(XL) / 12.6
+    guide <- lab %>% filter(label %in% hm$row) %>% mutate(x1 = x + depth + 0.1 + wid + 0.12, x2 = min(bands$xmin) - 0.06)
     pn <- pn +
+      geom_segment(data = guide, aes(x = x1, xend = x2, y = y, yend = y), colour = "grey72", linetype = "13", linewidth = 0.45, inherit.aes = FALSE) +
       annotate("rect", xmin = min(bands$xmin), xmax = max(bands$xmax), ymin = yr[1] - 0.7, ymax = ytop - 0.2, fill = "grey97") +
       geom_tile(data = hm, aes(x = xc, y = y), fill = hm$col, colour = ifelse(hm$ref, "grey55", NA), linewidth = 0.4, width = cw * 0.9, height = 0.8, inherit.aes = FALSE) +
       geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = hm$tcol, fontface = "bold", inherit.aes = FALSE) +
