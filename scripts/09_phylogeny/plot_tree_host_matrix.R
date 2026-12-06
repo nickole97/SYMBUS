@@ -158,6 +158,14 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
                      tibble(label = setdiff(d$label, names(nodes))) %>% mutate(node = match(label, tn$tip.label), depth = 0)) %>%
       left_join(pd %>% select(node, x, y), by = "node") %>% left_join(d, by = "label") %>%
       mutate(y = ifelse(label %in% names(nodes), ymid[match(label, names(nodes))], y))
+    # native-mode labels (Nickole 2026-12-06): collapsed lineages drop "+ n ref" and the host (the R cell shows it); single reference
+    # genomes drop the host; single MAGs read as GTDB species (host) since they hit a described species. Apis reference groups keep their hosts.
+    ai <- match(lab$label, a$tip_label_in_tree)
+    lab <- lab %>% mutate(text = case_when(
+      type == "lineage (collapsed)" ~ sub(" \\+ \\d+ ref\\)\\*\\* \\[.*\\]$", ")**", text),
+      type == "reference genome" & !grepl("refs\\)", text) ~ sub(" \\[.*\\]$", "", text),
+      type == "single MAG" ~ sprintf("%s (%s)", ital_sp(a$ani_cluster[ai]), ital_sp(paste0("B. ", a$host_species[ai]))),
+      TRUE ~ text))
     # host in brackets -> second line, smaller and grey
     has_sub <- grepl(" \\[.*\\]$", lab$text)
     lab <- lab %>% mutate(sub = ifelse(has_sub, sub("^.*? (\\[.*\\])$", "\\1", text), NA), text = ifelse(has_sub, sub("^(.*?) \\[.*\\]$", "\\1", text), text))
