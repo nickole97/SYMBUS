@@ -51,3 +51,11 @@ species_tone_pal <- function(df) {
   }
   out
 }
+
+# ── species sharing between countries (committee slide, 2026-12-06): Shared / Only Colombia / Only US ──
+# Hue = "shared" only (one accent); the two country-specific classes follow the country-grey convention
+# (US grey65 = full, Colombia grey88 = light, as in the Euler figure). Candidates shown to Nickole; winner -> SHARING_PAL.
+SHARING_PAL_CANDIDATES <- list(
+  teal   = c(Shared = "#0F766E", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6"),   # petrol teal: between Thoracobombus blue and Observable green, darker than both
+  violet = c(Shared = "#5E4B9E", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6"),   # deep violet: darker and bluer than Pyrobombus pink
+  grey   = c(Shared = "#252525", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6"))   # no hue at all (first version had Colombia darker than US; swapped to the convention)
