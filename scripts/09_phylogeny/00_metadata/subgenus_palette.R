@@ -87,3 +87,6 @@ STRAIN_PAL <- c("1 strain" = "#D4D4D4", "2 or more strains" = "#1F6FD1")
 
 # Chapter-bridge slide (question + map, in the style of her Guadalajara talk), 2026-12-07
 BRIDGE_PAL <- c(sea = "#A9C8EC", land = "#FFFFFF", pin = "#3F5566", accent = "#1F6FD1")
+
+# Chapter markers on the Ch2 -> Ch3 takeaway slide (her colours), 2026-12-07
+CHAPTER_PAL <- c(ch2 = "#00A3B4", ch3 = "#E8A200")
