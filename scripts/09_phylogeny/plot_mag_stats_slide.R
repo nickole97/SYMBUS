@@ -33,6 +33,6 @@ slide <- function(title) {
           plot.caption = element_text(size = 12, colour = "grey45", hjust = 0), plot.caption.position = "plot", plot.margin = margin(30, 36, 22, 36))
   p
 }
-ggsave(paste0(OUT, ".png"), slide("Metagenomic data enabled the recovery of 24 symbiont species\nthrough MAGs, many of them without a species name"), width = 13.33, height = 5.4, dpi = 200, bg = "white")
+ggsave(paste0(OUT, ".png"), slide("Metagenomic data enabled recovery of gut symbiont diversity\nacross bumblebees through MAGs"), width = 13.33, height = 5.4, dpi = 200, bg = "white")
 ggsave(paste0(OUT, "_notitle.png"), slide(NULL), width = 13.33, height = 3.9, dpi = 200, bg = "white")
 message("Saved ", OUT, ".png and ", OUT, "_notitle.png")
