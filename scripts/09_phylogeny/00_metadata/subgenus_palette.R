@@ -59,6 +59,6 @@ SHARING_PAL_CANDIDATES <- list(
   teal   = c(Shared = "#0F766E", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6"),   # petrol teal: between Thoracobombus blue and Observable green, darker than both
   violet = c(Shared = "#5E4B9E", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6"),   # deep violet: darker and bluer than Pyrobombus pink
   grey   = c(Shared = "#252525", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6"))   # no hue at all (first version had Colombia darker than US; swapped to the convention)
-# Species with / without a GTDB species name (sister slide, 2026-12-06): same convention as the collapsed trees,
-# black = no name (new lineage), white = named (known species). White segments get a grey35 outline in the bars.
-GTDB_NAME_PAL <- c("No GTDB species name" = "#252525", "GTDB species name" = "white")
+# MAG novelty bars (committee slide, 2026-12-06): same convention as the collapsed trees, black = novel (no GTDB species
+# at >= 95 % ANI, new lineage), white = known species. White segments get a grey35 outline in the bars.
+NOVELTY_PAL <- c("No GTDB species (< 95 % ANI to any reference)" = "#252525", "Known GTDB species" = "white")

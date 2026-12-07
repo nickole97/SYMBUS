@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
 # plot_species_sharing_bars.R — two sister committee slides, same style and genus order:
 #   species_sharing_bars    : species (dRep 95 % ANI clusters) shared between US and Colombian bumblebees, per genus
-#   species_gtdb_names_bars : species with / without a species-level name in GTDB, per genus (black = no name, white = named,
-#                             the same convention as the collapsed trees: black = new lineage, white = known species)
+#   mag_novelty_bars        : all classified MAGs per genus, with / without a GTDB species at >= 95 % ANI (black = novel, white = known,
+#                             the same convention as the collapsed trees). Replaces chunk mag_novelty of instrain_strain_diversity.Rmd.
 # Numbers are computed here from dRep + GTDB + sample metadata (never typed in); TSVs with the tables are written next to the figures.
 # Species = dRep secondary cluster. MAGs that dRep did not cluster (completeness < 75 %) are not species and are reported separately.
-# "No GTDB species name" = s__ empty for every MAG of the cluster (no cluster mixes named and unnamed MAGs; checked).
+# Novel MAG = closest_genome_reference N/A in GTDB-Tk (no reference within the 95 % ANI radius), identical to "s__ empty" (checked: 49 = 49).
 # Usage: Rscript plot_species_sharing_bars.R [teal|violet|grey] [compare]
 #   palette name -> candidate accent for the sharing figure (default teal); compare -> 3-panel image in the scratchpad
 suppressMessages({ library(dplyr); library(tidyr); library(ggplot2) })
@@ -33,18 +33,21 @@ sp <- x %>% filter(!is.na(cl)) %>% group_by(genus, cl) %>%
 stopifnot(all(sp$named == 0 | sp$in_gtdb))   # no cluster mixes named and unnamed MAGs
 tab <- sp %>% count(genus, status) %>% pivot_wider(names_from = status, values_from = n, values_fill = 0) %>%
   mutate(Total = Shared + `Only Colombia` + `Only US`) %>% arrange(desc(Total), match(genus, G5))
-tab2 <- sp %>% count(genus, gtdb) %>% pivot_wider(names_from = gtdb, values_from = n, values_fill = 0) %>%
-  mutate(Total = `GTDB species name` + `No GTDB species name`) %>% arrange(match(genus, tab$genus))   # same genus order as the sharing figure
+mg <- gt %>% filter(genus != "") %>% mutate(class = ifelse(gtdb_sp == "", names(NOVELTY_PAL)[1], names(NOVELTY_PAL)[2]))
+message("MAGs classified by GTDB-Tk: ", nrow(gt), "; with a genus: ", nrow(mg), "; without a GTDB species: ", sum(mg$gtdb_sp == ""))
+tab2 <- mg %>% count(genus, class) %>% pivot_wider(names_from = class, values_from = n, values_fill = 0) %>%
+  mutate(Total = rowSums(across(-genus))) %>% arrange(desc(Total), genus)
 tot <- colSums(tab[, c("Shared", "Only Colombia", "Only US", "Total")]); tot2 <- colSums(tab2[, -1])
-print(as.data.frame(tab)); print(tot); print(as.data.frame(tab2)); print(tot2); print(as.data.frame(sp %>% count(status, gtdb)))
+print(as.data.frame(tab)); print(tot); print(as.data.frame(tab2)); print(tot2); print(as.data.frame(sp %>% count(status, gtdb)))   # printed for the talk: shared species are all named
 write.table(tab, paste0(OUT, "species_sharing_bars.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
-write.table(tab2, paste0(OUT, "species_gtdb_names_bars.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+write.table(tab2, paste0(OUT, "mag_novelty_bars.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 write.table(sp %>% arrange(genus, status, cl), paste0(OUT, "species_sharing_bars_species.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 
 # ── shared bar style ──
 # counts: data.frame(genus, class, n); lev = class order (first = bar start); pal = named fills; border = segment outline colour per class
-bars <- function(counts, lev, pal, title, caption, xlab, border = NULL, title_on = TRUE) {
-  d <- counts %>% mutate(class = factor(class, lev), genus = factor(genus, rev(tab$genus))) %>% arrange(genus, class) %>%
+# totals: named vector genus -> total (also sets the genus order, top to bottom); xstep = x-axis tick step
+bars <- function(counts, lev, pal, title, caption, xlab, totals, xstep, border = NULL, title_on = TRUE) {
+  d <- counts %>% mutate(class = factor(class, lev), genus = factor(genus, rev(names(totals)))) %>% arrange(genus, class) %>%
     group_by(genus) %>% mutate(x1 = cumsum(n), x0 = x1 - n) %>% ungroup() %>% mutate(yc = as.integer(genus), y0 = yc - 0.31, y1 = yc + 0.31)
   txtcol <- setNames(ifelse(colorspace::contrast_ratio(pal, "white") < 3, "grey15", "white"), names(pal))   # light fills get dark numbers
   if (is.null(border)) border <- setNames(rep("white", length(pal)), names(pal))
@@ -53,27 +56,27 @@ bars <- function(counts, lev, pal, title, caption, xlab, border = NULL, title_on
     geom_text(aes(x = (x0 + x1) / 2, y = yc, label = n), colour = txtcol[as.character(d$class)], size = 4.6, fontface = "bold") +
     scale_fill_manual(values = pal, breaks = lev, name = NULL, aesthetics = "fill") +
     scale_colour_manual(values = border, breaks = lev, name = NULL) +
-    scale_x_continuous(breaks = seq(0, 8, 2), limits = c(0, max(tab$Total) + 0.3), expand = expansion(mult = c(0, 0.02))) +
+    scale_x_continuous(breaks = seq(0, max(totals), xstep), limits = c(0, max(totals) * 1.04), expand = expansion(mult = c(0, 0.02))) +
     scale_y_continuous(breaks = seq_along(levels(d$genus)), expand = expansion(add = 0.45),   # "Genus (n species)": genus italic, total upright
-                       labels = sapply(levels(d$genus), function(g) as.expression(bquote(italic(.(g)) ~ .(sprintf("(%d)", tab$Total[tab$genus == g])))))) +
+                       labels = sapply(levels(d$genus), function(g) as.expression(bquote(italic(.(g)) ~ .(sprintf("(%d)", totals[[g]])))))) +
     labs(x = xlab, y = NULL, title = if (title_on) title else NULL, caption = caption) +
     theme_classic(base_size = 14) +
     theme(axis.text.y = element_text(size = 13, colour = "black"), axis.text.x = element_text(colour = "black"), axis.line.y = element_blank(), axis.ticks.y = element_blank(),
           legend.position = "top", legend.direction = "horizontal", legend.justification = "left", legend.key.size = unit(12, "pt"), legend.text = element_text(size = 12),
           plot.title = element_text(size = 15, face = "bold"), plot.title.position = "plot", plot.caption = element_text(hjust = 0, size = 12, colour = "grey25", margin = margin(t = 8)), plot.caption.position = "plot")
 }
-XLAB <- "Species (dRep clusters, 95 % ANI)"
+tot_sp  <- setNames(tab$Total, tab$genus); tot_mag <- setNames(tab2$Total, tab2$genus)
 
 # 1. sharing
 lev1 <- c("Shared", "Only Colombia", "Only US")
 cap1 <- sprintf("Total: %d of %d species shared (%d %%) · %d only Colombia · %d only US", tot["Shared"], tot["Total"], round(100 * tot["Shared"] / tot["Total"]), tot["Only Colombia"], tot["Only US"])
 fig1 <- function(pal_name, title_on = TRUE) bars(sp %>% count(genus, class = status), lev1, SHARING_PAL_CANDIDATES[[pal_name]],
-                                                 "Few symbiont species are shared between US and Colombian bumblebees", cap1, XLAB, title_on = title_on)
-# 2. GTDB names (tree convention: black = no name / new lineage, white = named / known species)
-lev2 <- c("No GTDB species name", "GTDB species name")
-cap2 <- sprintf("Total: %d of %d species without a GTDB species name (%d %%)", tot2["No GTDB species name"], tot2["Total"], round(100 * tot2["No GTDB species name"] / tot2["Total"]))
-fig2 <- bars(sp %>% count(genus, class = gtdb), lev2, GTDB_NAME_PAL, "Most symbiont species in bumblebees have no species-level name in GTDB", cap2, XLAB,
-             border = c("No GTDB species name" = "white", "GTDB species name" = "grey35"))
+                                                 "Few symbiont species are shared between US and Colombian bumblebees", cap1, "Species (dRep clusters, 95 % ANI)", tot_sp, 2, title_on = title_on)
+# 2. MAG novelty, all genera (tree convention: black = novel / new lineage, white = known species)
+lev2 <- names(NOVELTY_PAL); nv <- tot2[lev2[1]]
+cap2 <- sprintf("Total: %d of %d MAGs without a GTDB species (%d %%) · %d MAGs classified, %d with a genus", nv, tot2["Total"], round(100 * nv / tot2["Total"]), nrow(gt), nrow(mg))
+fig2 <- bars(mg %>% count(genus, class), lev2, NOVELTY_PAL, "A third of the MAGs belong to species absent from GTDB", cap2, "MAGs", tot_mag, 10,
+             border = setNames(c("white", "grey35"), lev2))
 
 if (COMPARE) {
   library(patchwork)
@@ -82,7 +85,7 @@ if (COMPARE) {
 } else {
   for (fmt in c("png", "pdf")) {
     ggsave(paste0(OUT, "species_sharing_bars.", fmt), fig1(PAL), width = 8.5, height = 4.6, dpi = 220, bg = "white")
-    ggsave(paste0(OUT, "species_gtdb_names_bars.", fmt), fig2, width = 8.5, height = 4.6, dpi = 220, bg = "white")
+    ggsave(paste0(OUT, "mag_novelty_bars.", fmt), fig2, width = 8.5, height = 6.2, dpi = 220, bg = "white")
   }
-  message("Saved ", OUT, "species_sharing_bars (palette ", PAL, ") and species_gtdb_names_bars .{png,pdf,tsv}")
+  message("Saved ", OUT, "species_sharing_bars (palette ", PAL, ") and mag_novelty_bars .{png,pdf,tsv}")
 }
