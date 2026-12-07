@@ -3,7 +3,8 @@
 # bumblebees, per bacterial genus. Horizontal stacked bars: shared / only Colombia / only US.
 # Numbers are computed here from dRep + GTDB + sample metadata (never typed in); a TSV with the table is written next to the figure.
 # Species = dRep secondary cluster. MAGs that dRep did not cluster (completeness < 75 %) are not species and are reported separately.
-# Optional hatching marks species with no GTDB species assignment (s__ empty for every MAG of the cluster; no cluster is mixed).
+# The caption states how many species lack a GTDB species name; optional hatching ("gtdb") draws it on the bars too
+# (shown to Nickole 2026-12-06, rejected for the slide: one message per figure). Hatch = s__ empty (s__ empty for every MAG of the cluster; no cluster is mixed).
 # Usage: Rscript plot_species_sharing_bars.R [teal|violet|grey] [gtdb] [compare]
 #   palette name  -> which candidate palette (default teal);  gtdb -> hatch "not in GTDB" species;  compare -> 3-panel image in the scratchpad
 suppressMessages({ library(dplyr); library(tidyr); library(ggplot2) })
@@ -52,7 +53,9 @@ make_plot <- function(pal_name, gtdb = FALSE, title = TRUE) {
   seg <- d %>% group_by(genus, status, yc, y0, y1) %>% summarise(n = sum(n), x0 = min(x0), x1 = max(x1), .groups = "drop")
   hat <- if (gtdb) d %>% filter(!in_gtdb) %>% rowwise() %>% reframe(hatch(x0, x1, y0, y1)) else NULL
   dark_txt <- colorspace::contrast_ratio(pal, "white") < 3                       # light fills get dark numbers
-  sub <- sprintf("Total: %d of %d species shared (%d %%) · %d only Colombia · %d only US", tot["Shared"], tot["Total"], round(100 * tot["Shared"] / tot["Total"]), tot["Only Colombia"], tot["Only US"])
+  nn <- ng %>% filter(status != "Shared")
+  sub <- sprintf("Total: %d of %d species shared (%d %%) · %d only Colombia · %d only US\nAll %d shared species have a GTDB species name; %d of the %d country-specific species do not.",
+                 tot["Shared"], tot["Total"], round(100 * tot["Shared"] / tot["Total"]), tot["Only Colombia"], tot["Only US"], ng$n[ng$status == "Shared"], sum(nn$not_gtdb), sum(nn$n))
   p <- ggplot() +
     geom_rect(data = seg, aes(xmin = x0, xmax = x1, ymin = y0, ymax = y1, fill = status), colour = "white", linewidth = 0.6)
   if (gtdb) p <- p + geom_segment(data = hat, aes(x = x, xend = xend, y = y, yend = yend), colour = "white", linewidth = 0.45, alpha = 0.75, lineend = "butt")
@@ -65,10 +68,10 @@ make_plot <- function(pal_name, gtdb = FALSE, title = TRUE) {
     theme_classic(base_size = 14) +
     theme(axis.text.y = element_text(face = "italic", size = 13, colour = "black"), axis.text.x = element_text(colour = "black"), axis.line.y = element_blank(), axis.ticks.y = element_blank(),
           legend.position = "top", legend.direction = "horizontal", legend.justification = "left", legend.key.size = unit(12, "pt"), legend.text = element_text(size = 12),
-          plot.title = element_text(size = 15, face = "bold"), plot.title.position = "plot", plot.caption = element_text(hjust = 0, size = 12, colour = "grey25", margin = margin(t = 8)), plot.caption.position = "plot")
+          plot.title = element_text(size = 15, face = "bold"), plot.title.position = "plot", plot.caption = element_text(hjust = 0, size = 12, colour = "grey25", margin = margin(t = 8), lineheight = 1.1), plot.caption.position = "plot")
   if (gtdb) {   # key for the hatch, drawn in the empty bottom-right corner (shortest bar is at the bottom)
     kx <- 3.9; ky <- 1; key <- hatch(kx, kx + 0.55, ky - 0.2, ky + 0.2)
-    nn <- ng %>% filter(status != "Shared"); txt <- sprintf("No species name in GTDB\n%d of %d country-specific species\nall %d shared species are named", sum(nn$not_gtdb), sum(nn$n), ng$n[ng$status == "Shared"])
+    txt <- "No species name in GTDB"
     p <- p + annotate("rect", xmin = kx, xmax = kx + 0.55, ymin = ky - 0.2, ymax = ky + 0.2, fill = "grey45", colour = NA) +
       geom_segment(data = key, aes(x = x, xend = xend, y = y, yend = yend), colour = "white", linewidth = 0.45, alpha = 0.75) +
       annotate("text", x = kx + 0.7, y = ky, label = txt, hjust = 0, vjust = 0.5, size = 3.5, colour = "grey25", lineheight = 0.95)
@@ -83,7 +86,7 @@ if (COMPARE) {
   f <- file.path(SC, paste0("sharing_compare", if (GTDB) "_gtdb", ".png")); ggsave(f, pc, width = 8.5, height = 4.2 * length(ps), dpi = 160, bg = "white"); message("Saved ", f)
 } else {
   p <- make_plot(PAL, gtdb = GTDB)
-  ggsave(paste0(OUT, ".png"), p, width = 8.5, height = 4.6, dpi = 220, bg = "white")
-  ggsave(paste0(OUT, ".pdf"), p, width = 8.5, height = 4.6, bg = "white")
+  ggsave(paste0(OUT, ".png"), p, width = 8.5, height = 4.8, dpi = 220, bg = "white")
+  ggsave(paste0(OUT, ".pdf"), p, width = 8.5, height = 4.8, bg = "white")
   message("Saved ", OUT, ".{png,pdf,tsv}  (palette ", PAL, if (GTDB) ", GTDB hatch", ")")
 }
