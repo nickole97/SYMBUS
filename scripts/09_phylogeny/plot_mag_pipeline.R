@@ -4,7 +4,7 @@
 # Quality filter = CheckM >= 70 % completeness, < 10 % contamination (6a_select_mags.sh); species = dRep 95 % ANI clusters
 # (dRep only clusters genomes >= 75 % complete).
 suppressMessages({ library(dplyr); library(ggplot2) })
-setwd("/Users/nickolevillabona/Desktop/Ch2/SYMBUS/scripts/09_phylogeny")
+setwd("/Users/nickolevillabona/Desktop/Ch2/SYMBUS/scripts/09_phylogeny"); source("00_metadata/subgenus_palette.R")
 OUT <- "~/Desktop/Ch2/New/committee_figures/mag_pipeline_slide"
 md  <- read.csv("../11_cazyme_analysis/bombus_sample_metadata_2026.csv", stringsAsFactors = FALSE)
 ck  <- read.delim("00_metadata/checkm_mag_quality.tsv", stringsAsFactors = FALSE)
@@ -30,7 +30,7 @@ d <- data.frame(
            sprintf("at least 70 %% complete\nunder 10 %% contaminated\nfrom %d bees", n_bee_mag),
            "five main\nsymbiont genera\n(GTDB-Tk)",
            "MAGs grouped at\n95 % ANI (dRep)"),
-  fill = c("grey92", "grey92", "grey92", "grey92", "#252525"), txt = c("grey10", "grey10", "grey10", "grey10", "white"))
+  fill = unname(SHARING_PAL["Shared"]), txt = "grey10")   # same light blue as the sharing bars (Nickole 2026-12-06)
 w <- 0.38
 p <- ggplot(d) +
   geom_rect(aes(xmin = x - w, xmax = x + w, ymin = 0, ymax = 1, fill = fill)) +
