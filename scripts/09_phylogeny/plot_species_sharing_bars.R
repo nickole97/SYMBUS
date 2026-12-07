@@ -47,18 +47,17 @@ write.table(sp %>% arrange(genus, status, cl), paste0(OUT, "species_sharing_bars
 # counts: data.frame(genus, class, n); lev = class order (first = bar start); pal = named fills; border = segment outline colour per class
 # totals: named vector genus -> total (also sets the genus order, top to bottom); xstep = x-axis tick step
 bars <- function(counts, lev, pal, title, caption, xlab, totals, xstep, border = NULL, title_on = TRUE) {
-  d <- counts %>% mutate(class = factor(class, lev), genus = factor(genus, rev(names(totals)))) %>% arrange(genus, class) %>%
-    group_by(genus) %>% mutate(x1 = cumsum(n), x0 = x1 - n) %>% ungroup() %>% mutate(yc = as.integer(genus), y0 = yc - 0.31, y1 = yc + 0.31)
+  d <- counts %>% mutate(class = factor(class, lev), genus = factor(genus, rev(names(totals))))
   txtcol <- setNames(ifelse(colorspace::contrast_ratio(pal, "white") < 3, "grey15", "white"), names(pal))   # light fills get dark numbers
   if (is.null(border)) border <- setNames(rep("white", length(pal)), names(pal))
-  ggplot(d) +
-    geom_rect(aes(xmin = x0, xmax = x1, ymin = y0, ymax = y1, fill = class, colour = class), linewidth = 0.6, key_glyph = "polygon") +
-    geom_text(aes(x = (x0 + x1) / 2, y = yc, label = n), colour = txtcol[as.character(d$class)], size = 4.6, fontface = "bold") +
-    scale_fill_manual(values = pal, breaks = lev, name = NULL, aesthetics = "fill") +
+  ylab_expr <- sapply(levels(d$genus), function(g) as.expression(bquote(italic(.(g)) ~ .(sprintf("(%d)", totals[[g]])))))   # "Genus (n)": genus italic, total upright
+  ggplot(d, aes(x = n, y = genus, fill = class, colour = class)) +
+    geom_col(width = 0.62, linewidth = 0.6, position = position_stack(reverse = TRUE), key_glyph = "polygon") +   # reverse: first level at the bar start
+    geom_text(aes(label = n), colour = txtcol[as.character(d$class)], position = position_stack(vjust = 0.5, reverse = TRUE), size = 4.6, fontface = "bold") +
+    scale_fill_manual(values = pal, breaks = lev, name = NULL) +
     scale_colour_manual(values = border, breaks = lev, name = NULL) +
     scale_x_continuous(breaks = seq(0, max(totals), xstep), limits = c(0, max(totals) * 1.04), expand = expansion(mult = c(0, 0.02))) +
-    scale_y_continuous(breaks = seq_along(levels(d$genus)), expand = expansion(add = 0.45),   # "Genus (n species)": genus italic, total upright
-                       labels = sapply(levels(d$genus), function(g) as.expression(bquote(italic(.(g)) ~ .(sprintf("(%d)", totals[[g]])))))) +
+    scale_y_discrete(labels = ylab_expr) +
     labs(x = xlab, y = NULL, title = if (title_on) title else NULL, caption = caption) +
     theme_classic(base_size = 14) +
     theme(axis.text.y = element_text(size = 13, colour = "black"), axis.text.x = element_text(colour = "black"), axis.line.y = element_blank(), axis.ticks.y = element_blank(),
