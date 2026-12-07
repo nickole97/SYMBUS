@@ -68,3 +68,6 @@ STAT_BLUE <- "#1F6FA8"
 STAT_SCALE <- c("#5B1E8C", "#4B45B5", "#2A7BD0", "#55B3EA")
 # Methods workflow diagram (phylogenetics slide): box underside colours, kept from her original diagram
 WORKFLOW_PAL <- c(data = "#00B3A4", build = "#C96BE3", host = "#EF6C60", test = "#7ED957")
+# popANI slide (2026-12-07): the four Thoracobombus hosts need to be told apart, which tones of one blue could not do
+# (neighbouring tones dE 13-15). Distinct hues of the cool family; min dE 25 under normal, deutan, protan and tritan vision.
+THORACO_SP_PAL <- c(atratus = "#8FD3FF", fervidus = "#0B2F6B", pensylvanicus = "#1B9E77", sonorus = "#7B6FD0")
