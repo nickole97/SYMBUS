@@ -53,10 +53,10 @@ species_tone_pal <- function(df) {
 }
 
 # ── species sharing between countries (committee slide, 2026-12-06): Shared / Only Colombia / Only US ──
-# Hue = "shared" only (petrol teal, between Thoracobombus blue and Observable green, darker than both); the two
+# Hue = "shared" only (light blue; replaced petrol teal #0F766E at Nickole's request, 2026-12-06; min dE 28 vs the greys); the two
 # country-specific classes follow the country-grey convention (US grey65 = full, Colombia grey88 = light, as in the Euler
-# figure). Candidates teal / violet / grey were shown; Nickole chose teal 2026-12-06.
-SHARING_PAL <- c(Shared = "#0F766E", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6")
+# figure). Earlier candidates: teal, violet, all-grey.
+SHARING_PAL <- c(Shared = "#7CC4F0", "Only Colombia" = "#E0E0E0", "Only US" = "#A6A6A6")
 # MAG novelty bars (committee slide, 2026-12-06): dark = novel (no GTDB species at >= 95 % ANI, new lineage, black as in the
 # trees), light grey = known species (solid fill; white-with-outline looked hand-drawn, Nickole 2026-12-06).
 NOVELTY_PAL <- c("No GTDB species (< 95 % ANI to any reference)" = "#252525", "Known GTDB species" = "#D4D4D4")
