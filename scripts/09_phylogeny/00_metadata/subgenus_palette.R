@@ -62,3 +62,5 @@ SHARING_PAL <- c(Shared = "#7CC4F0", "Only Colombia" = "#E0E0E0", "Only US" = "#
 NOVELTY_PAL <- c("No GTDB species (< 95 % ANI to any reference)" = "#252525", "Known GTDB species" = "#D4D4D4")
 # Bees-to-species flow (bridge slide): blue scale around the sharing light blue, pale (raw) -> deeper (species)
 PIPELINE_BLUES <- c("#E3F2FC", "#C3E3F9", "#A0D4F5", "#7CC4F0", "#4FAAE3")
+# Big-number summary slide: deeper blue of the same family for text (the light blue is too faint for type on white)
+STAT_BLUE <- "#1F6FA8"
