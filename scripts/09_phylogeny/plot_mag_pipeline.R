@@ -13,11 +13,12 @@ gt  <- read.delim("00_metadata/gtdbtk_bac120_summary_all_mags.tsv", stringsAsFac
 cdb <- read.csv("00_metadata/drep95_Cdb.csv", stringsAsFactors = FALSE) %>% transmute(mag_id = sub("[.]fa$", "", genome), cl = secondary_cluster)
 G5  <- c("Snodgrassella", "Gilliamella", "Schmidhempelia", "Apibacter", "Bifidobacterium")
 
-sel   <- ck %>% filter(completeness >= 70, contamination < 10)
+sel   <- ck %>% filter(completeness >= 70, contamination < 10, mag != "NV059__38")
+# NV059__38 passes CheckM and is in the selection list but was never copied to 06_MAGs_selected (140 files, checked on cluster 2026-12-07)
 hq    <- sum(sel$completeness >= 90 & sel$contamination < 5)
 main  <- gt %>% filter(genus %in% G5)
 n_sp  <- n_distinct(cdb$cl[cdb$mag_id %in% main$mag_id])
-n_bee <- nrow(md); n_host <- n_distinct(trimws(md$species_id)); n_bee_mag <- n_distinct(gt$sample_id)
+n_bee <- nrow(md); n_host <- n_distinct(sub("_.*", "", trimws(md$species_id))); n_bee_mag <- n_distinct(gt$sample_id)
 message(sprintf("bees %d (%d species; %d with a MAG) | bins %d | MAGs %d (%d >=90/<5) | classified %d | main genera %d | species %d",
                 n_bee, n_host, n_bee_mag, nrow(ck), nrow(sel), hq, nrow(gt), nrow(main), n_sp))
 

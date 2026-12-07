@@ -15,13 +15,14 @@ gt  <- read.delim("00_metadata/gtdbtk_bac120_summary_all_mags.tsv", stringsAsFac
 cdb <- read.csv("00_metadata/drep95_Cdb.csv", stringsAsFactors = FALSE) %>% transmute(mag_id = sub("[.]fa$", "", genome), cl = secondary_cluster)
 G5  <- c("Snodgrassella", "Gilliamella", "Schmidhempelia", "Apibacter", "Bifidobacterium")
 spp <- gt %>% filter(genus %in% G5) %>% inner_join(cdb, by = "mag_id") %>% group_by(cl) %>% summarise(unnamed = all(sp == ""), .groups = "drop")
-n_mag <- sum(ck$completeness >= 70 & ck$contamination < 10)
+n_mag <- sum(ck$completeness >= 70 & ck$contamination < 10 & ck$mag != "NV059__38")
+# NV059__38 passes CheckM and is in the selection list but was never copied to 06_MAGs_selected (140 files, checked on cluster 2026-12-07)
 pct <- round(100 * mean(spp$unnamed))
 message(sprintf("bees %d | MAGs %d | species %d | unnamed %d (%d %%) | bees with a MAG %d", nrow(md), n_mag, nrow(spp), sum(spp$unnamed), pct, n_distinct(gt$sample_id)))
 
 d <- data.frame(x = 0:3 + 0.02,
   num = c(nrow(md), n_mag, nrow(spp), paste0(pct, "%")),
-  lab = c(sprintf("bumblebee gut metagenomes<br>%d *Bombus* species<br>US and Colombia", n_distinct(trimws(md$species_id))),
+  lab = c(sprintf("bumblebee gut metagenomes<br>%d *Bombus* species<br>US and Colombia", n_distinct(sub("_.*", "", trimws(md$species_id)))),
           "metagenome-assembled<br>genomes (MAGs)",
           "bacterial species in the<br>five main symbiont genera<br>(95 % ANI)",
           "of those species have<br>no species name in GTDB"))
