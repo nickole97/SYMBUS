@@ -171,7 +171,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       geom_point(data = lab %>% filter(depth == 0), aes(x = x, y = y, shape = type, fill = origin), size = 2.8, colour = "grey20", stroke = 0.4) +
       ggtext::geom_richtext(data = lab, aes(x = x + depth + 0.1, y = y, label = text, colour = txtcol), hjust = 0, vjust = 0.5, size = 4.6, fill = NA, label.colour = NA,
                             label.padding = grid::unit(0, "pt"), show.legend = FALSE) +
-      ggtext::geom_richtext(data = lab %>% filter(!is.na(sub)), aes(x = x + depth + 0.1, y = y - 0.42, label = sub), hjust = 0, vjust = 0.5, size = 3.6, colour = "grey45",
+      ggtext::geom_richtext(data = lab %>% filter(!is.na(sub)), aes(x = x + depth + 0.1, y = y - 0.58, label = sub), hjust = 0, vjust = 0.5, size = 3.6, colour = "grey45",
                             fill = NA, label.colour = NA, label.padding = grid::unit(0, "pt")) +
       scale_colour_identity() +
       scale_shape_manual(values = c("single MAG" = 21, "reference genome" = 22), guide = "none") +
