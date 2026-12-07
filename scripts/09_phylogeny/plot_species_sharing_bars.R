@@ -54,10 +54,11 @@ bars <- function(counts, lev, pal, title, caption, xlab, border = NULL, title_on
     scale_fill_manual(values = pal, breaks = lev, name = NULL, aesthetics = "fill") +
     scale_colour_manual(values = border, breaks = lev, name = NULL) +
     scale_x_continuous(breaks = seq(0, 8, 2), limits = c(0, max(tab$Total) + 0.3), expand = expansion(mult = c(0, 0.02))) +
-    scale_y_continuous(breaks = seq_along(levels(d$genus)), labels = levels(d$genus), expand = expansion(add = 0.45)) +
+    scale_y_continuous(breaks = seq_along(levels(d$genus)), expand = expansion(add = 0.45),   # "Genus (n species)": genus italic, total upright
+                       labels = sapply(levels(d$genus), function(g) as.expression(bquote(italic(.(g)) ~ .(sprintf("(%d)", tab$Total[tab$genus == g])))))) +
     labs(x = xlab, y = NULL, title = if (title_on) title else NULL, caption = caption) +
     theme_classic(base_size = 14) +
-    theme(axis.text.y = element_text(face = "italic", size = 13, colour = "black"), axis.text.x = element_text(colour = "black"), axis.line.y = element_blank(), axis.ticks.y = element_blank(),
+    theme(axis.text.y = element_text(size = 13, colour = "black"), axis.text.x = element_text(colour = "black"), axis.line.y = element_blank(), axis.ticks.y = element_blank(),
           legend.position = "top", legend.direction = "horizontal", legend.justification = "left", legend.key.size = unit(12, "pt"), legend.text = element_text(size = 12),
           plot.title = element_text(size = 15, face = "bold"), plot.title.position = "plot", plot.caption = element_text(hjust = 0, size = 12, colour = "grey25", margin = margin(t = 8)), plot.caption.position = "plot")
 }
