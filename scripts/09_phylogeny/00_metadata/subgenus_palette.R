@@ -90,3 +90,6 @@ BRIDGE_PAL <- c(sea = "#A9C8EC", land = "#FFFFFF", pin = "#3F5566", accent = "#1
 
 # Chapter markers on the Ch2 -> Ch3 takeaway slide (her colours), 2026-12-07
 CHAPTER_PAL <- c(ch2 = "#0097A7", ch3 = "#E8A200")
+
+# Bacteria icons on the strains-per-bee slide: first strain blue (as in her drawing), second strain mustard, 2026-12-07
+STRAIN_ICON_PAL <- c(first = "#1F4A8A", second = "#E8A200", ring = "#C9C9C9")
