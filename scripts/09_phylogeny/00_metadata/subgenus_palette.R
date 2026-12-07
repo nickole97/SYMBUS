@@ -93,3 +93,7 @@ CHAPTER_PAL <- c(ch2 = "#0097A7", ch3 = "#E8A200")
 
 # Bacteria icons on the strains-per-bee slide: first strain blue (as in her drawing), second strain mustard, 2026-12-07
 STRAIN_ICON_PAL <- c(first = "#1F4A8A", second = "#E8A200", ring = "#C9C9C9")
+
+# Timeline slide: colours of her original schedule figure, 2026-12-07
+TIMELINE_PAL <- c(progress = "#76B82A", future = "#FBC124", done = "#5BBAD5", defense = "#C467A5",
+                  year = "#66B2D1", q_light = "#8AC6DD", q_mid = "#66B2D1", q_dark = "#3B8DC4")
