@@ -3,8 +3,8 @@
 # bumblebees, per bacterial genus. Horizontal stacked bars: shared / only Colombia / only US.
 # Numbers are computed here from dRep + GTDB + sample metadata (never typed in); a TSV with the table is written next to the figure.
 # Species = dRep secondary cluster. MAGs that dRep did not cluster (completeness < 75 %) are not species and are reported separately.
-# The caption states how many species lack a GTDB species name; optional hatching ("gtdb") draws it on the bars too
-# (shown to Nickole 2026-12-06, rejected for the slide: one message per figure). Hatch = s__ empty (s__ empty for every MAG of the cluster; no cluster is mixed).
+# Optional "gtdb" flag adds the GTDB-name message (hatched bars + caption line). Rejected for the slide 2026-12-06: it is a
+# different message, told on the tree slide (black = new lineage). The counts are still printed (ng). Hatch = s__ empty (s__ empty for every MAG of the cluster; no cluster is mixed).
 # Usage: Rscript plot_species_sharing_bars.R [teal|violet|grey] [gtdb] [compare]
 #   palette name  -> which candidate palette (default teal);  gtdb -> hatch "not in GTDB" species;  compare -> 3-panel image in the scratchpad
 suppressMessages({ library(dplyr); library(tidyr); library(ggplot2) })
@@ -54,8 +54,8 @@ make_plot <- function(pal_name, gtdb = FALSE, title = TRUE) {
   hat <- if (gtdb) d %>% filter(!in_gtdb) %>% rowwise() %>% reframe(hatch(x0, x1, y0, y1)) else NULL
   dark_txt <- colorspace::contrast_ratio(pal, "white") < 3                       # light fills get dark numbers
   nn <- ng %>% filter(status != "Shared")
-  sub <- sprintf("Total: %d of %d species shared (%d %%) · %d only Colombia · %d only US\nAll %d shared species have a GTDB species name; %d of the %d country-specific species do not.",
-                 tot["Shared"], tot["Total"], round(100 * tot["Shared"] / tot["Total"]), tot["Only Colombia"], tot["Only US"], ng$n[ng$status == "Shared"], sum(nn$not_gtdb), sum(nn$n))
+  sub <- sprintf("Total: %d of %d species shared (%d %%) · %d only Colombia · %d only US", tot["Shared"], tot["Total"], round(100 * tot["Shared"] / tot["Total"]), tot["Only Colombia"], tot["Only US"])
+  if (gtdb) sub <- paste0(sub, sprintf("\nAll %d shared species have a GTDB species name; %d of the %d country-specific species do not.", ng$n[ng$status == "Shared"], sum(nn$not_gtdb), sum(nn$n)))
   p <- ggplot() +
     geom_rect(data = seg, aes(xmin = x0, xmax = x1, ymin = y0, ymax = y1, fill = status), colour = "white", linewidth = 0.6)
   if (gtdb) p <- p + geom_segment(data = hat, aes(x = x, xend = xend, y = y, yend = yend), colour = "white", linewidth = 0.45, alpha = 0.75, lineend = "butt")
@@ -86,7 +86,7 @@ if (COMPARE) {
   f <- file.path(SC, paste0("sharing_compare", if (GTDB) "_gtdb", ".png")); ggsave(f, pc, width = 8.5, height = 4.2 * length(ps), dpi = 160, bg = "white"); message("Saved ", f)
 } else {
   p <- make_plot(PAL, gtdb = GTDB)
-  ggsave(paste0(OUT, ".png"), p, width = 8.5, height = 4.8, dpi = 220, bg = "white")
-  ggsave(paste0(OUT, ".pdf"), p, width = 8.5, height = 4.8, bg = "white")
+  ggsave(paste0(OUT, ".png"), p, width = 8.5, height = 4.6, dpi = 220, bg = "white")
+  ggsave(paste0(OUT, ".pdf"), p, width = 8.5, height = 4.6, bg = "white")
   message("Saved ", OUT, ".{png,pdf,tsv}  (palette ", PAL, if (GTDB) ", GTDB hatch", ")")
 }
