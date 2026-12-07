@@ -163,7 +163,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
     lab <- lab %>% mutate(text = case_when(
       type == "lineage (collapsed)" ~ sub(" \\+ \\d+ ref\\)\\*\\* \\[.*\\]$", ")**", text),
       type == "reference genome" & !grepl("refs\\)", text) ~ sub(" \\[.*\\]$", "", text),
-      type == "single MAG" ~ sprintf("%s (%s)", ital_sp(a$ani_cluster[ai]), ital_sp(paste0("B. ", a$host_species[ai]))),
+      type == "single MAG" ~ sprintf("%s (%s)", ital_sp(a$ani_cluster[ai]), host_code(a$host_species[ai])),
       TRUE ~ text))
     # host in brackets -> second line, smaller and grey
     has_sub <- grepl(" \\[.*\\]$", lab$text)
@@ -210,7 +210,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       geom_rect(data = hm, aes(xmin = xc - cw / 2, xmax = xc + cw / 2, ymin = ymin, ymax = ymax), fill = hm$col, colour = "white", linewidth = 0.5, inherit.aes = FALSE) +
       geom_rect(data = hm %>% filter(ref), aes(xmin = xc - cw / 2 + 0.03, xmax = xc + cw / 2 - 0.03, ymin = ymin + 0.08, ymax = ymax - 0.08), fill = NA, colour = "grey55", linewidth = 0.4, inherit.aes = FALSE) +
       geom_text(data = hm, aes(x = xc, y = y, label = txt), size = 3.4 * TX, colour = hm$tcol, fontface = "bold", inherit.aes = FALSE) +
-      geom_text(data = cols, aes(x = xc, y = ytop + 0.55, label = sub("^Bombus ", "", host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
+      geom_text(data = cols, aes(x = xc, y = ytop + 0.55, label = host_code(host)), angle = 60, hjust = 0, vjust = 0.3, size = 3.2 * TX, colour = "grey30", fontface = "italic", inherit.aes = FALSE) +
       geom_point(data = cols %>% filter(!is.na(shp)), aes(x = xc, y = ytop + 0.1), shape = cols$shp[!is.na(cols$shp)], size = 3.1, stroke = 0.4,   # country = shape; subgenus = fill (as in the network) or the strip below
                  fill = if (STRIP) "grey25" else grp_pal[as.character(cols$group[!is.na(cols$shp)])], colour = "grey20", inherit.aes = FALSE) +
       (if (STRIP) annotate("rect", xmin = bands$xmin + cw * 0.05, xmax = bands$xmax - cw * 0.05, ymin = ystrip - 0.22, ymax = ystrip + 0.22, fill = grp_pal[as.character(bands$group)]) else NULL) +
@@ -222,7 +222,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       annotate("rect", xmin = c(0, 0.135, 0.285) * diff(XL) + 0.01 * diff(XL), xmax = c(0, 0.135, 0.285) * diff(XL) + 0.035 * diff(XL), ymin = yr[1] - 2.2, ymax = yr[1] - 1.7, fill = c("black", "white", "grey85"), colour = "grey20", linewidth = 0.4) +   # lineage key, bottom-left (spacing in page units)
       annotate("text", x = c(0, 0.135, 0.285) * diff(XL) + 0.04 * diff(XL), y = yr[1] - 1.95, label = c("new lineage", "known species", "reference genome"), hjust = 0, size = 3 * TX, colour = "grey25") +
       annotate("text", x = 0.01 * diff(XL), y = yr[1] - 1.15, label = "Symbiont status", hjust = 0, size = 3.1 * TX, fontface = "bold", colour = "grey25") +
-      coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 4.2, ytop + 3.5), clip = "off")
+      coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 4.2, ytop + 2), clip = "off")
     pn <- pn + annotate("segment", x = 0, xend = 1, y = yr[2] + 1, yend = yr[2] + 1, colour = "grey30", linewidth = 0.5) +
       annotate("text", x = 0, y = yr[2] + 1, hjust = 0, vjust = 1.5, size = 2.9 * TX, colour = "grey40", label = "1 substitution / site\n(branch lengths drawn as length^0.35)")
     if (HOMMOLA) {   # Hommola R at every tested node, on the native (collapsed) tree: node = MRCA of the tested MAGs in the full tree
@@ -266,7 +266,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
         annotate("text", x = 0.01 * diff(XL), y = yr[1] - 2.8, label = "Co-diversification (Hommola test)", hjust = 0, size = 3.1 * TX, fontface = "bold", colour = "grey25") +
         annotate("point", x = kx + 0.012 * diff(XL), y = ky, shape = 21, size = c(5, 4, 3), fill = c("#B2182B", "#F4A6A6", "grey88"), colour = "grey20") +
         annotate("text", x = kx + 0.028 * diff(XL), y = ky, label = c("co-diversifying (R > 0.75, p < 0.01)", "weaker (R >= 0.5)", "weak or no signal"), hjust = 0, size = 3 * TX, colour = "grey25") +
-        coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 4.2, ytop + 3.2), clip = "off") +
+        coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 4.2, ytop + 1.8), clip = "off") +
         labs(title = "Co-diversification signal is concentrated in a few lineages,\nnot spread across the genus",
              caption = sprintf("Preliminary. Node by node: %d of %d nodes co-diversify (%s expected by chance, P = %s). Whole genus: weak association (R = %.2f).",
                                n_sig, n_tested, null_mean, emp_p, hn$r[which.max(hn$n_mags)])) +

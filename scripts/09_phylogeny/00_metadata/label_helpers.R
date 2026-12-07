@@ -34,3 +34,7 @@ md_to_plotmath <- function(x) {
   }, USE.NAMES = FALSE)
 }
 axis_sp <- function(x) parse(text = md_to_plotmath(x))
+
+# Short host-species codes for talk figures (Nickole 2026-12-07): first four letters, as in the sample codes (rubi_COL_01).
+# "Bombus vosnesenskii" / "B. vosnesenskii" / "vosnesenskii" -> "vosn". The host species tree shows the key.
+host_code <- function(x) substr(sub("^(Bombus |B\\. )", "", x), 1, 4)
