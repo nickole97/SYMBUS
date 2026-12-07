@@ -41,6 +41,7 @@ host_group <- function(h) {
 SLIDE <- "slide" %in% commandArgs(trailingOnly = TRUE)   # Rscript plot_tree_host_matrix.R slide -> *_slide.png: Bombus hosts only, outgroups dropped, no notes, larger text
 HOMMOLA <- "hommola" %in% commandArgs(trailingOnly = TRUE)   # ... slide hommola -> *_slide_hommola.png: same figure + Hommola R at every tested node (cophylogeny/<tree>/hommola_nodes.tsv)
 NATIVE <- "native" %in% commandArgs(trailingOnly = TRUE)     # ... slide native -> *_tree_native.png: ggtree collapse() wedges + host heatmap (country icons filled by subgenus)
+TALK   <- "talk"   %in% commandArgs(trailingOnly = TRUE)     # ... slide native hommola talk -> committee_figures/hommola_talk_slide.png: full 16:9 slide (title, keys, signal marks; Snodgrassella only)
 STRIP  <- "strip"  %in% commandArgs(trailingOnly = TRUE)     # ... slide native strip -> *_tree_native_strip.png: same, grey country icons + subgenus colour strip under the heatmap
 TX <- if (SLIDE) 1.3 else 1
 one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, out_png, h, xf_slide = 2.7, method = NULL, ani_file = NULL) {
@@ -216,7 +217,7 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       geom_text(data = bands, aes(x = lx, y = ystrip - (if (STRIP) 0.85 else 0.35), label = lab), hjust = bands$hj, angle = ifelse(bands$narrow, -40, 0), vjust = ifelse(bands$narrow, 1, 0.5), size = 3.2 * TX, fontface = "bold", colour = colorspace::darken(grp_pal[as.character(bands$group)], 0.15), inherit.aes = FALSE) +   # narrow bands: slanted so neighbours do not collide
       annotate("point", x = c(x0, x0 + 3.6 * cw), y = ystrip - 2.9, shape = c(21, 24), size = 3, fill = if (STRIP) "grey25" else "white", colour = "grey20", stroke = 0.5) +
       annotate("text", x = c(x0, x0 + 3.6 * cw) + cw * 0.4, y = ystrip - 2.9, label = c("Colombia", "US"), hjust = 0, size = 3 * TX, colour = "grey35") +
-      annotate("text", x = max(bands$xmax), y = ystrip - 2.9, label = "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
+      annotate("text", x = max(bands$xmax), y = ystrip - 2.9, label = if (TALK) "R in a box = host of a reference genome" else "R = host of a reference genome", hjust = 1, size = 2.8 * TX, colour = "grey45") +
       scale_fill_manual(values = opal, guide = "none") +
       annotate("rect", xmin = c(0, 0.135, 0.285) * diff(XL) + 0.01 * diff(XL), xmax = c(0, 0.135, 0.285) * diff(XL) + 0.035 * diff(XL), ymin = yr[1] - 2.2, ymax = yr[1] - 1.7, fill = c("black", "white", "grey85"), colour = "grey20", linewidth = 0.4) +   # lineage key, bottom-left (spacing in page units)
       annotate("text", x = c(0, 0.135, 0.285) * diff(XL) + 0.04 * diff(XL), y = yr[1] - 1.95, label = c("new lineage", "known species", "reference genome"), hjust = 0, size = 3 * TX, colour = "grey25") +
@@ -248,6 +249,31 @@ one <- function(treefile, tree_name, outgroups, deep, nested, title, subtitle, o
       null_mean <- sub(".*mean ([0-9.]+), max.*", "\\1", sm[3]); emp_p <- sub(".*= ([0-9.]+)$", "\\1", sm[4])
       pn <- pn + labs(caption = sprintf("Hommola test node by node (criteria of Prasad et al. 2025; nodes with >= 7 MAGs, >= 3 host species).\nRED = co-diversifying (R > 0.75, p < 0.01); PINK = correlated, below the R cutoff (p < 0.01, R >= 0.5); GREY = no signal; 'within lineage' = node inside a collapsed wedge.\n%d of %d nodes co-diversify; expected %s under host-label shuffling (1000x), P = %s.", n_sig, n_tested, null_mean, emp_p)) +
         theme(plot.caption = element_text(size = 7.5 * TX, colour = "grey40", hjust = 0, lineheight = 1.15))
+    }
+    if (TALK && HOMMOLA && grepl("^snod", tree_name)) {
+      FD <- path.expand("~/Desktop/Ch2/New/fonts")
+      systemfonts::register_font("DroidSlide", plain = file.path(FD, "DroidSans-Regular.ttf"), bold = file.path(FD, "DroidSans-Bold.ttf"))
+      row_y <- function(pat) { v <- lab$y[grepl(pat, lab$text)]; stopifnot(length(v) == 1); v }
+      xb <- min(bands$xmin) - 0.16
+      mk <- data.frame(y0 = c(row_y("alvi_D") - 0.45, row_y("C1 \\(") - 0.35, row_y("C2 \\(") - 0.4),
+                       y1 = c(row_y("alvi_D") + 0.45, row_y("communis") + 0.35, row_y("C2 \\(") + 0.4),
+                       col = c("#E8837F", "#B2182B", "grey60"), txt = c("moderate", "strong", "none"))
+      mk$ym <- (mk$y0 + mk$y1) / 2
+      kx <- c(0.01, 0.30, 0.49) * diff(XL); ky <- yr[1] - 3.55
+      pn <- pn +
+        annotate("segment", x = xb, xend = xb, y = mk$y0, yend = mk$y1, colour = mk$col, linewidth = 3.2) +
+        annotate("label", x = xb - 0.12, y = mk$ym, label = mk$txt, hjust = 1, size = 3.6 * TX, fontface = "bold", colour = c("#C9534F", "#B2182B", "grey45"), fill = "white", linewidth = 0, family = "DroidSlide") +
+        annotate("text", x = 0.01 * diff(XL), y = yr[1] - 2.8, label = "Co-diversification (Hommola test)", hjust = 0, size = 3.1 * TX, fontface = "bold", colour = "grey25") +
+        annotate("point", x = kx + 0.012 * diff(XL), y = ky, shape = 21, size = c(5, 4, 3), fill = c("#B2182B", "#F4A6A6", "grey88"), colour = "grey20") +
+        annotate("text", x = kx + 0.028 * diff(XL), y = ky, label = c("co-diversifying (R > 0.75, p < 0.01)", "weaker (R >= 0.5)", "weak or no signal"), hjust = 0, size = 3 * TX, colour = "grey25") +
+        coord_cartesian(xlim = c(0, max(cols$xc) + cw), ylim = c(yr[1] - 4.2, ytop + 3.2), clip = "off") +
+        labs(title = "Co-diversification signal is concentrated in a few lineages,\nnot spread across the genus",
+             caption = sprintf("Preliminary. Node by node: %d of %d nodes co-diversify (%s expected by chance, P = %s). Whole genus: weak association (R = %.2f).",
+                               n_sig, n_tested, null_mean, emp_p, hn$r[which.max(hn$n_mags)])) +
+        theme(plot.title = element_text(family = "DroidSlide", face = "bold", size = 24, colour = "#9E1B0E", lineheight = 1.05, margin = margin(b = 6)), plot.title.position = "plot",
+              plot.caption = element_text(family = "DroidSlide", size = 11, colour = "grey35", hjust = 0), plot.caption.position = "plot", plot.margin = margin(14, 18, 10, 18))
+      out <- path.expand("~/Desktop/Ch2/New/committee_figures/hommola_talk_slide.png")
+      ggsave(out, pn, width = 15.5, height = 15.5 * 9 / 16, dpi = 200, bg = "white", device = ragg::agg_png); message("Saved ", out); return(invisible(NULL))
     }
     out <- sub("_host_matrix\\.png$", paste0(if (STRIP) "_tree_native_strip" else "_tree_native", if (HOMMOLA) "_hommola", ".png"), out_png)
     ggsave(out, pn, width = 13, height = h, dpi = 200, bg = "white"); message("Saved ", out); return(invisible(NULL))
