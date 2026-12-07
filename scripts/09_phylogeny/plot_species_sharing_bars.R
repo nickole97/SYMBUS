@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # plot_species_sharing_bars.R — two sister committee slides, same style and genus order:
 #   species_sharing_bars    : species (dRep 95 % ANI clusters) shared between US and Colombian bumblebees, per genus
-#   mag_novelty_bars        : all classified MAGs per genus, with / without a GTDB species at >= 95 % ANI (black = novel, white = known,
+#   mag_novelty_bars        : MAGs of the five main genera, with / without a GTDB species at >= 95 % ANI (black = novel, white = known,
 #                             the same convention as the collapsed trees). Replaces chunk mag_novelty of instrain_strain_diversity.Rmd.
 # Numbers are computed here from dRep + GTDB + sample metadata (never typed in); TSVs with the tables are written next to the figures.
 # Species = dRep secondary cluster. MAGs that dRep did not cluster (completeness < 75 %) are not species and are reported separately.
@@ -33,8 +33,8 @@ sp <- x %>% filter(!is.na(cl)) %>% group_by(genus, cl) %>%
 stopifnot(all(sp$named == 0 | sp$in_gtdb))   # no cluster mixes named and unnamed MAGs
 tab <- sp %>% count(genus, status) %>% pivot_wider(names_from = status, values_from = n, values_fill = 0) %>%
   mutate(Total = Shared + `Only Colombia` + `Only US`) %>% arrange(desc(Total), match(genus, G5))
-mg <- gt %>% filter(genus != "") %>% mutate(class = ifelse(gtdb_sp == "", names(NOVELTY_PAL)[1], names(NOVELTY_PAL)[2]))
-message("MAGs classified by GTDB-Tk: ", nrow(gt), "; with a genus: ", nrow(mg), "; without a GTDB species: ", sum(mg$gtdb_sp == ""))
+mg <- gt %>% filter(genus %in% G5) %>% mutate(class = ifelse(gtdb_sp == "", names(NOVELTY_PAL)[1], names(NOVELTY_PAL)[2]))
+message("MAGs classified by GTDB-Tk: ", nrow(gt), "; in the five main genera: ", nrow(mg), "; of these without a GTDB species: ", sum(mg$gtdb_sp == ""), " (all MAGs: ", sum(gt$gtdb_sp == ""), ")")
 tab2 <- mg %>% count(genus, class) %>% pivot_wider(names_from = class, values_from = n, values_fill = 0) %>%
   mutate(Total = rowSums(across(-genus))) %>% arrange(desc(Total), genus)
 tot <- colSums(tab[, c("Shared", "Only Colombia", "Only US", "Total")]); tot2 <- colSums(tab2[, -1])
@@ -74,7 +74,7 @@ fig1 <- function(pal_name, title_on = TRUE) bars(sp %>% count(genus, class = sta
                                                  "Few symbiont species are shared between US and Colombian bumblebees", cap1, "Species (dRep clusters, 95 % ANI)", tot_sp, 2, title_on = title_on)
 # 2. MAG novelty, all genera (tree convention: black = novel / new lineage, white = known species)
 lev2 <- names(NOVELTY_PAL); nv <- tot2[lev2[1]]
-cap2 <- sprintf("Total: %d of %d MAGs without a GTDB species (%d %%) · %d MAGs classified, %d with a genus", nv, tot2["Total"], round(100 * nv / tot2["Total"]), nrow(gt), nrow(mg))
+cap2 <- sprintf("Total: %d of %d MAGs in the five main genera without a GTDB species (%d %%) · %d MAGs classified in all", nv, tot2["Total"], round(100 * nv / tot2["Total"]), nrow(gt))
 fig2 <- bars(mg %>% count(genus, class), lev2, NOVELTY_PAL, "A third of the MAGs belong to species absent from GTDB", cap2, "MAGs", tot_mag, 10,
              border = setNames(c("white", "grey35"), lev2))
 
@@ -85,7 +85,7 @@ if (COMPARE) {
 } else {
   for (fmt in c("png", "pdf")) {
     ggsave(paste0(OUT, "species_sharing_bars.", fmt), fig1(PAL), width = 8.5, height = 4.6, dpi = 220, bg = "white")
-    ggsave(paste0(OUT, "mag_novelty_bars.", fmt), fig2, width = 8.5, height = 6.2, dpi = 220, bg = "white")
+    ggsave(paste0(OUT, "mag_novelty_bars.", fmt), fig2, width = 8.5, height = 4.6, dpi = 220, bg = "white")
   }
   message("Saved ", OUT, "species_sharing_bars (palette ", PAL, ") and mag_novelty_bars .{png,pdf,tsv}")
 }
