@@ -81,3 +81,6 @@ BEE_SP_PAL <- c(
   huntii = "#944876", vosnesenskii = "#CC79A7", bifarius = "#E7298A", bifarius_nearcticus = "#F7B6D5", sylvicola = "#DDA6E8",
   flavifrons_dimidiatus = "#4A1486", flavifrons_flavifrons = "#6F45B0", centralis = "#9575CD", vandykei = "#C3B1E6",
   THORACO_SP_PAL, insularis = unname(SUBGENUS_PAL["Psithyrus"]), nevadensis = unname(SUBGENUS_PAL["Bombias"]))
+
+# Strains per bee (Floria backup slide, 2026-12-07): grey = one strain, blue accent = mixed
+STRAIN_PAL <- c("1 strain" = "#D4D4D4", "2 or more strains" = "#1F6FD1")
