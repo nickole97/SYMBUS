@@ -71,3 +71,13 @@ WORKFLOW_PAL <- c(data = "#00B3A4", build = "#C96BE3", host = "#EF6C60", test = 
 # popANI slide (2026-12-07): four blues whose colour distance follows the host mitogenome tree (closest pair = pensylvanicus +
 # sonorus, dE 25; atratus next, ~55 from that pair; fervidus farthest, ~63). All pairs dE >= 22 under deutan/protan/tritan.
 THORACO_SP_PAL <- c(sonorus = "#B8E6F7", pensylvanicus = "#5CC0F0", atratus = "#1F6FD1", fervidus = "#0A1F5C")
+
+# ── host SPECIES palette (2026-12-07): subgenus hue family, closer species on the host mitogenome tree = closer tone ──
+# Keeps the values already on the heatmaps (4 Thoracobombus blues, huntii, vosnesenskii) and the subgenus colours for the
+# single-species subgenera. Cullumanobombus runs yellow -> orange -> red outwards; Pyrobombus has a pink and a purple clade.
+BEE_SP_PAL <- c(
+  robustus = "#FCE883", hortulanus = "#F7C530", funebris = "#E69F00", morrisoni = "#F7814A", griseocollis = "#C75102",
+  rubicundus = "#D7301F", rufocinctus = "#7F0F0F",
+  huntii = "#944876", vosnesenskii = "#CC79A7", bifarius = "#E7298A", bifarius_nearcticus = "#F7B6D5", sylvicola = "#DDA6E8",
+  flavifrons_dimidiatus = "#4A1486", flavifrons_flavifrons = "#6F45B0", centralis = "#9575CD", vandykei = "#C3B1E6",
+  THORACO_SP_PAL, insularis = unname(SUBGENUS_PAL["Psithyrus"]), nevadensis = unname(SUBGENUS_PAL["Bombias"]))
