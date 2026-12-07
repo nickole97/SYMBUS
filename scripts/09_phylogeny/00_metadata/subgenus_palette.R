@@ -89,4 +89,4 @@ STRAIN_PAL <- c("1 strain" = "#D4D4D4", "2 or more strains" = "#1F6FD1")
 BRIDGE_PAL <- c(sea = "#A9C8EC", land = "#FFFFFF", pin = "#3F5566", accent = "#1F6FD1")
 
 # Chapter markers on the Ch2 -> Ch3 takeaway slide (her colours), 2026-12-07
-CHAPTER_PAL <- c(ch2 = "#00A3B4", ch3 = "#E8A200")
+CHAPTER_PAL <- c(ch2 = "#0097A7", ch3 = "#B45F06")
