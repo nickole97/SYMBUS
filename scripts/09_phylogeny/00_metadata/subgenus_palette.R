@@ -84,3 +84,6 @@ BEE_SP_PAL <- c(
 
 # Strains per bee (Floria backup slide, 2026-12-07): grey = one strain, blue accent = mixed
 STRAIN_PAL <- c("1 strain" = "#D4D4D4", "2 or more strains" = "#1F6FD1")
+
+# Chapter-bridge slide (question + map, in the style of her Guadalajara talk), 2026-12-07
+BRIDGE_PAL <- c(sea = "#A9C8EC", land = "#FFFFFF", pin = "#3F5566", accent = "#1F6FD1")
