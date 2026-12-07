@@ -66,3 +66,5 @@ PIPELINE_BLUES <- c("#E3F2FC", "#C3E3F9", "#A0D4F5", "#7CC4F0", "#4FAAE3")
 STAT_BLUE <- "#1F6FA8"
 # Big numbers on the summary slide: strong purple -> light blue, one step per number (Nickole 2026-12-06)
 STAT_SCALE <- c("#5B1E8C", "#4B45B5", "#2A7BD0", "#55B3EA")
+# Methods workflow diagram (phylogenetics slide): box underside colours, kept from her original diagram
+WORKFLOW_PAL <- c(data = "#00B3A4", build = "#C96BE3", host = "#EF6C60", test = "#7ED957")
