@@ -64,3 +64,5 @@ NOVELTY_PAL <- c("No GTDB species (< 95 % ANI to any reference)" = "#252525", "K
 PIPELINE_BLUES <- c("#E3F2FC", "#C3E3F9", "#A0D4F5", "#7CC4F0", "#4FAAE3")
 # Big-number summary slide: deeper blue of the same family for text (the light blue is too faint for type on white)
 STAT_BLUE <- "#1F6FA8"
+# Big numbers on the summary slide: strong purple -> light blue, one step per number (Nickole 2026-12-06)
+STAT_SCALE <- c("#5B1E8C", "#4B45B5", "#2A7BD0", "#55B3EA")
