@@ -30,7 +30,7 @@ d <- data.frame(
            sprintf("at least 70 %% complete\nunder 10 %% contaminated\nfrom %d bees", n_bee_mag),
            "five main\nsymbiont genera\n(GTDB-Tk)",
            "MAGs grouped at\n95 % ANI (dRep)"),
-  fill = unname(SHARING_PAL["Shared"]), txt = "grey10")   # same light blue as the sharing bars (Nickole 2026-12-06)
+  fill = PIPELINE_BLUES, txt = "grey10")   # blue scale around the sharing light blue (Nickole 2026-12-06)
 w <- 0.38
 p <- ggplot(d) +
   geom_rect(aes(xmin = x - w, xmax = x + w, ymin = 0, ymax = 1, fill = fill)) +

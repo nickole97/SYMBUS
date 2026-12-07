@@ -60,3 +60,5 @@ SHARING_PAL <- c(Shared = "#7CC4F0", "Only Colombia" = "#E0E0E0", "Only US" = "#
 # MAG novelty bars (committee slide, 2026-12-06): dark = novel (no GTDB species at >= 95 % ANI, new lineage, black as in the
 # trees), light grey = known species (solid fill; white-with-outline looked hand-drawn, Nickole 2026-12-06).
 NOVELTY_PAL <- c("No GTDB species (< 95 % ANI to any reference)" = "#252525", "Known GTDB species" = "#D4D4D4")
+# Bees-to-species flow (bridge slide): blue scale around the sharing light blue, pale (raw) -> deeper (species)
+PIPELINE_BLUES <- c("#E3F2FC", "#C3E3F9", "#A0D4F5", "#7CC4F0", "#4FAAE3")
