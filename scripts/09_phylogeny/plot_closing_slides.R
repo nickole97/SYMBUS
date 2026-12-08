@@ -27,5 +27,5 @@ slide(paste0(OUT, "closing_25_learned.png"), "What have I learned so far?", list
   footer = c('"In "*italic("Snodgrassella")*", differences build up with time:"', "~10 Ma, different species  ·  ~3 Ma, same species, different populations"))
 slide(paste0(OUT, "closing_26_next.png"), "Next steps", list(
   cell(0.55, 4.95, "Lineage",  '"Finish the "*italic("Gilliamella")*" analysis"', "Check which other genera can be tested"),
-  cell(7.0,  4.95, "Strain",   "Extend to all shared species", "Within-bee diversity by country"),
-  cell(7.0,  3.15, "Function", "Genome-wide test", "What it means for bacteria and host")))
+  cell(7.0,  4.95, "Strain",   "Extend to all shared species", "Strain-level phylogenies", "Within-bee diversity by country"),
+  cell(7.0,  2.75, "Function", "Genome-wide test", "Gene neighbourhoods (gggenomes)", "What it means for bacteria and host")))
