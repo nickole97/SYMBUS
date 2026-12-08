@@ -13,6 +13,38 @@ text_layer <- function(d) { p <- ggplot() + coord_cartesian(xlim = c(0, 1), ylim
                                                 size = d$size[i] / ggplot2::.pt, colour = d$col[i], fontface = d$face[i], family = FONT)
   p }
 num <- function(k, pairs) { g <- prep_popani(k)$grid %>% filter(a_s != b_s, !is.na(popANI), a_lab < b_lab, pair %in% pairs); sprintf("%.3f", median(g$popANI)) }
+# host legend per slide: only the species present in that matrix, with the host tree pruned to them (same positions on both slides)
+host_legend <- function(k) {
+  here <- SP_DF %>% filter(species %in% prep_popani(k)$td$species) %>% distinct(species, .keep_all = TRUE) %>% arrange(match(species, HOST_ORDER))
+  rows <- list(); y <- 0
+  for (sg in names(SUBGENUS_PAL)[names(SUBGENUS_PAL) %in% here$subgenus]) {
+    y <- y - 1; rows[[length(rows) + 1]] <- data.frame(y = y, kind = "hdr", txt = sg, sp = NA, col = SUBGENUS_PAL[[sg]])
+    s <- here %>% filter(subgenus == sg)
+    for (j in seq_len(nrow(s))) { y <- y - 1
+      rows[[length(rows) + 1]] <- data.frame(y = y, kind = "sp", sp = s$species[j], col = SP_PAL[[s$species[j]]],
+        txt = sprintf('italic("B. %s")%s', s$species[j], ifelse(s$country[j] == "Colombia", '*"*"', ""))) }
+    y <- y - 0.25
+  }
+  rows <- bind_rows(rows); hdr <- rows %>% filter(kind == "hdr"); spr <- rows %>% filter(kind == "sp")
+  tr <- ape::keep.tip(ht, here$species); segs <- list()
+  walk <- function(node) {   # returns the node's position and depth, drawing the bracket to its children on the way
+    if (node <= ape::Ntip(tr)) return(list(x = -0.08, y = spr$y[match(tr$tip.label[node], spr$sp)], d = 0))
+    ch <- lapply(tr$edge[tr$edge[, 1] == node, 2], walk); d <- max(sapply(ch, `[[`, "d")) + 1; x <- -0.08 - 0.45 * d
+    ys <- sapply(ch, `[[`, "y")
+    for (cc in ch) segs[[length(segs) + 1]] <<- data.frame(x = cc$x, xend = x, y = cc$y, yend = cc$y)
+    segs[[length(segs) + 1]] <<- data.frame(x = x, xend = x, y = min(ys), yend = max(ys))
+    list(x = x, y = mean(ys), d = d) }
+  invisible(walk(ape::Ntip(tr) + 1)); segs <- bind_rows(segs)
+  foot <- if (any(here$country == "Colombia")) "* Colombian; all others US" else "All bees from the US"
+  ggplot() +
+    annotate("text", x = 0, y = 0.2, label = "Host species", hjust = 0, size = 4.6, fontface = "bold", family = FONT) +
+    geom_segment(data = segs, aes(x = x, xend = xend, y = y, yend = yend), linewidth = 0.5, colour = "grey20", lineend = "square") +
+    geom_text(data = hdr, aes(x = 0, y = y, label = txt), colour = hdr$col, hjust = 0, size = 4.3, fontface = "bold", family = FONT) +
+    geom_tile(data = spr, aes(x = 0.36, y = y), fill = spr$col, width = 0.72, height = 0.72) +
+    geom_text(data = spr, aes(x = 0.95, y = y, label = txt), parse = TRUE, hjust = 0, size = 4.1, family = FONT) +
+    annotate("text", x = 0, y = min(rows$y) - 1.1, label = foot, hjust = 0, size = 3.6, colour = "grey30", family = FONT) +
+    coord_fixed(xlim = c(-1.8, 6.2), ylim = c(-10, 0.6), clip = "off") + theme_void()
+}
 one <- function(file, k, sp, q, a, within, between, lab_w, lab_b) {
   hm <- panel(k, NULL, NULL) + labs(title = NULL, caption = NULL) + theme(legend.position = "none")
   acc <- CHAPTER_PAL[["ch3"]]
@@ -22,7 +54,7 @@ one <- function(file, k, sp, q, a, within, between, lab_w, lab_b) {
               rt("median popANI; darker = more similar", 0.718, 0.09, 12, "grey45", "plain"))
   ragg::agg_png(path.expand(file), width = 13.33, height = 7.5, units = "in", res = 200, background = "white")
   f <- ggdraw() + draw_plot(hm, 0.245, 0.03, 0.43, 0.68) +
-    draw_grob(l_pop, x = 0.045, y = 0.56, width = 0.16, height = 0.16) + draw_plot(legs, 0.04, 0.09, 0.18, 0.43) + draw_plot(text_layer(tx), 0, 0, 1, 1)
+    draw_grob(l_pop, x = 0.045, y = 0.56, width = 0.16, height = 0.16) + draw_plot(host_legend(k), 0.04, 0.09, 0.18, 0.43) + draw_plot(text_layer(tx), 0, 0, 1, 1)
   print(f); invisible(grDevices::dev.off())
 }
 OUT <- "~/Desktop/Ch2/New/committee_figures/"
